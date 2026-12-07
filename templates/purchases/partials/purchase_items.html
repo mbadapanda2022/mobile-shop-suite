@@ -1,0 +1,359 @@
+<!-- templates/purchases/partials/purchase_items.html -->
+{% load math_filters l10n %}
+
+<!-- ===== ADD ITEM ROW ===== -->
+<div class="row g-2 mb-3 align-items-end p-2 bg-light rounded-3">
+    <div class="col-md-3">
+        <label class="form-label small fw-semibold">Product</label>
+        <div class="position-relative">
+            <input type="text" id="product-search" name="q" class="form-control form-control-sm"
+                placeholder="Search product by name or HSN..."
+                hx-get="{% url 'accounting:purchase_product_search' %}"
+                hx-trigger="keyup changed delay:300ms"
+                hx-target="#product-suggestions"
+                hx-swap="innerHTML"
+                autocomplete="off">
+            <div id="product-suggestions" class="position-absolute w-100"
+                 style="z-index: 1050;"></div>
+            <input type="hidden" id="selected-product-id">
+        </div>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small fw-semibold">Qty</label>
+        <input type="number" id="item-quantity" class="form-control form-control-sm"
+               value="1" min="0.01" step="any">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small fw-semibold">Unit Price</label>
+        <input type="number" id="item-price" class="form-control form-control-sm"
+               step="0.01" placeholder="0.00">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small fw-semibold">Tax (%)</label>
+        <input type="number" id="item-tax" class="form-control form-control-sm"
+               step="0.01" value="18">
+    </div>
+    <div class="col-md-1">
+        <div class="form-check mt-4">
+            <input type="checkbox" class="form-check-input" id="item-office-use">
+            <label class="form-check-label small" for="item-office-use" title="Not for resale — office consumption">
+                Office
+            </label>
+        </div>
+    </div>
+    <div class="col-md-2">
+        {% url 'accounting:add_purchase_item' as add_item_url %}
+        <button class="btn btn-primary btn-sm w-100"
+                type="button"
+                id="add-item-btn"
+                data-add-url="{{ add_item_url }}">
+            <i class="bi bi-plus-circle me-1"></i>Add
+        </button>
+    </div>
+</div>
+
+<!-- ===== ITEMS TABLE ===== -->
+<div class="table-responsive">
+    <table class="table table-sm table-bordered table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>Product</th>
+                <th class="text-center" style="width: 90px;">Qty</th>
+                <th class="text-end" style="width: 120px;">Unit Price</th>
+                <th class="text-end" style="width: 90px;">Tax %</th>
+                <th class="text-end" style="width: 130px;">Line Total</th>
+                <th class="text-center" style="width: 60px;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            {% url 'accounting:remove_purchase_item' forloop.counter0 as remove_item_url %}
+            <tr>
+                <td>
+                    {{ item.product_name }}
+                    {% if item.is_office_use %}
+                        <span class="badge bg-warning text-dark ms-1" title="Office use — not for resale">
+                            <i class="bi bi-briefcase"></i> Office
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-end">₹{{ item.unit_price|rupee }}</td>
+                <td class="text-end">{{ item.tax_rate|floatformat:2 }}%</td>
+                <td class="text-end fw-bold">₹{{ item.line_total|rupee }}</td>
+                <td class="text-center">
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger"
+                            hx-post="{{ remove_item_url }}"
+                            hx-include="#id_purchase_id"
+                            hx-target="#purchase-items-container"
+                            hx-swap="innerHTML"
+                            title="Remove item">
+                        <i class="bi bi-x-circle"></i>
+                    </button>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-3">
+                    <i class="bi bi-info-circle me-1"></i>
+                    No items added yet. Search and add products above.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% if items %}
+        <tfoot class="table-light fw-bold"
+               data-items-total="{% localize off %}{{ items_total }}{% endlocalize %}"
+               data-items-subtotal="{% localize off %}{{ items_subtotal|default:0 }}{% endlocalize %}">
+            <tr>
+                <td colspan="4" class="text-end">Items Total (incl. tax)</td>
+                <td class="text-end">₹{{ items_total|rupee }}</td>
+                <td></td>
+            </tr>
+            <tr class="text-success fw-normal">
+                <td colspan="4" class="text-end">Discount</td>
+                <td class="text-end" id="purchase-discount-value">−₹0.00</td>
+                <td></td>
+            </tr>
+            <tr class="fw-normal">
+                <td colspan="4" class="text-end">Freight</td>
+                <td class="text-end" id="purchase-freight-value">+₹0.00</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td colspan="4" class="text-end">Net Bill Total</td>
+                <td class="text-end" id="purchase-net-total">₹{{ items_total|rupee }}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+        {% endif %}
+    </table>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // Live discount/freight + net bill total. Bound once; recalculated after
+    // every items swap so the footer never disagrees with the bill.
+    if (window.__purchaseTotalsBound) return;
+    window.__purchaseTotalsBound = true;
+
+    function money(value) {
+        return '₹' + value.toLocaleString('en-IN', {
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+        });
+    }
+
+    function recalc() {
+        var foot = document.querySelector(
+            '#purchase-items-container tfoot[data-items-total]');
+        if (!foot) return;
+        var gross = parseFloat(foot.dataset.itemsTotal) || 0;
+        var discountInput = document.getElementById('id_discount_amount');
+        var freightInput = document.getElementById('id_freight_charge');
+        var discount = discountInput ? (parseFloat(discountInput.value) || 0) : 0;
+        var freight = freightInput ? (parseFloat(freightInput.value) || 0) : 0;
+        if (discount < 0) discount = 0;
+        if (freight < 0) freight = 0;
+        var shownDiscount = Math.min(discount, gross);
+        var discountEl = document.getElementById('purchase-discount-value');
+        var freightEl = document.getElementById('purchase-freight-value');
+        var netEl = document.getElementById('purchase-net-total');
+        if (discountEl) discountEl.textContent = '−' + money(shownDiscount);
+        if (freightEl) freightEl.textContent = '+ ' + money(freight);
+        if (netEl) {
+            netEl.textContent = money(
+                Math.max(0, gross - shownDiscount) + freight);
+        }
+    }
+
+    document.addEventListener('input', function (e) {
+        if (!e.target) return;
+        if (e.target.id === 'id_discount_amount'
+                || e.target.id === 'id_freight_charge') {
+            recalc();
+        }
+    });
+    document.body.addEventListener('htmx:afterSwap', function (e) {
+        if (e.target && e.target.id === 'purchase-items-container') recalc();
+    });
+    if (document.readyState !== 'loading') recalc();
+    else document.addEventListener('DOMContentLoaded', recalc);
+})();
+</script>
+
+<script>
+(function() {
+    'use strict';
+
+    // ============================================================
+    // GUARD — bind handlers ONLY ONCE per page load.
+    // This file's <script> re-executes on every HTMX swap of
+    // #purchase-items-container, which would otherwise keep
+    // stacking click listeners → double / triple POSTs.
+    // ============================================================
+    if (window.__purchaseItemsHandlersBound) return;
+    window.__purchaseItemsHandlersBound = true;
+
+    // ============================================================
+    // Helper: get current container (lookup every time, since
+    // HTMX may swap innerHTML but the outer div persists)
+    // ============================================================
+    function getContainer() {
+        return document.getElementById('purchase-items-container');
+    }
+
+    // ============================================================
+    // Delegated click handler (document-level, survives swaps)
+    // ============================================================
+    document.addEventListener('click', function(e) {
+        const container = getContainer();
+        if (!container) return;
+
+        // ---- Handle "Add" button ----
+        const addBtn = e.target.closest('#add-item-btn');
+        if (addBtn && container.contains(addBtn)) {
+            e.preventDefault();
+            handleAddClick(addBtn, container);
+            return;
+        }
+
+        // ---- Handle product suggestion click ----
+        const suggestion = e.target.closest('.product-suggestion');
+        if (suggestion && container.contains(suggestion)) {
+            e.preventDefault();
+            handleSuggestionClick(suggestion, container);
+            return;
+        }
+
+        // ---- Close suggestions on outside click ----
+        const suggestions = container.querySelector('#product-suggestions');
+        if (suggestions && suggestions.innerHTML.trim() !== '') {
+            if (!e.target.closest('#product-search') && !e.target.closest('#product-suggestions')) {
+                suggestions.innerHTML = '';
+            }
+        }
+    });
+
+    // ============================================================
+    // Suggestion click — fill in hidden id, search box, price, tax
+    // ============================================================
+    function handleSuggestionClick(suggestion, container) {
+        const id = suggestion.dataset.id;
+        const name = suggestion.dataset.name;
+        const pPrice = suggestion.dataset.price;
+        const taxRate = suggestion.dataset.tax;
+
+        const productIdEl = container.querySelector('#selected-product-id');
+        const searchInput = container.querySelector('#product-search');
+        const priceEl = container.querySelector('#item-price');
+        const taxEl = container.querySelector('#item-tax');
+        const suggestions = container.querySelector('#product-suggestions');
+
+        if (id) {
+            if (productIdEl) productIdEl.value = id;
+            if (searchInput) searchInput.value = name;
+            if (priceEl && pPrice) priceEl.value = pPrice;
+            if (taxEl && taxRate) taxEl.value = taxRate;
+            if (suggestions) suggestions.innerHTML = '';
+        }
+    }
+
+    // ============================================================
+    // Add button click — POST item to server, replace table
+    // ============================================================
+    function handleAddClick(addBtn, container) {
+        const addUrl = addBtn.dataset.addUrl;
+        if (!addUrl) return;
+
+        const productIdEl = container.querySelector('#selected-product-id');
+        const qty = container.querySelector('#item-quantity');
+        const price = container.querySelector('#item-price');
+        const tax = container.querySelector('#item-tax');
+        const searchInput = container.querySelector('#product-search');
+        const officeChk = container.querySelector('#item-office-use');
+
+        const pid = productIdEl ? productIdEl.value : '';
+        if (!pid) {
+            if (window.showToast) {
+                window.showToast('warning', 'Select a product from the suggestions first.');
+            }
+            if (searchInput) searchInput.focus();
+            return;
+        }
+
+        // Scope the session items to THIS purchase (empty → 'new' draft).
+        // Without it, items from another bill could leak into this one.
+        const purchaseIdEl = document.getElementById('id_purchase_id');
+
+        htmx.ajax('POST', addUrl, {
+            target: '#purchase-items-container',
+            swap: 'innerHTML',
+            values: {
+                purchase_id: purchaseIdEl ? purchaseIdEl.value : '',
+                product: pid,
+                quantity: qty.value || 1,
+                unit_price: price.value || 0,
+                tax_rate: tax.value || 0,
+                is_office_use: (officeChk && officeChk.checked) ? 'on' : ''
+            }
+        }).then(function() {
+            setTimeout(function() {
+                const c = getContainer();
+                if (!c) return;
+                const ns = c.querySelector('#product-search');
+                const np = c.querySelector('#selected-product-id');
+                const nq = c.querySelector('#item-quantity');
+                const no = c.querySelector('#item-office-use');
+                if (ns) { ns.value = ''; ns.focus(); }
+                if (np) np.value = '';
+                if (nq) nq.value = '1';
+                if (no) no.checked = false;
+            }, 100);
+        }).catch(function(err) {
+            if (window.showToast) {
+                window.showToast('danger', 'Failed to add item. Please try again.');
+            }
+            console.error('Add item failed:', err);
+        });
+    }
+
+    // ============================================================
+    // AUTO-ADD: product created via Quick Add modal
+    // (fires from purchases.py → HX-Trigger → app.js)
+    // ============================================================
+    document.addEventListener('productCreated', function(e) {
+        const d = e.detail || {};
+        if (!d.id) return;
+
+        const c = getContainer();
+        if (!c) return;
+
+        const addBtn = c.querySelector('#add-item-btn');
+        if (!addBtn) return;
+
+        const addUrl = addBtn.dataset.addUrl;
+        if (!addUrl) return;
+
+        htmx.ajax('POST', addUrl, {
+            target: '#purchase-items-container',
+            swap: 'innerHTML',
+            values: {
+                purchase_id: (document.getElementById('id_purchase_id') || {}).value || '',
+                product: d.id,
+                quantity: 1,
+                unit_price: d.price || 0,
+                tax_rate: d.tax || 18,
+                is_office_use: ''
+            }
+        }).then(function() {
+            if (window.showToast) {
+                window.showToast('success', '"' + d.name + '" added to purchase items.');
+            }
+        });
+    });
+
+})();
+</script>

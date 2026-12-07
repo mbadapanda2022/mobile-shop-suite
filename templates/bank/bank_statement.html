@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="fw-semibold mb-0">
+            <i class="bi bi-bank text-primary me-2"></i>{{ account.name }}
+        </h3>
+        <p class="text-muted small mb-0">
+            {{ account.bank_name|default:"" }}
+            {% if account.account_number %} · A/C: {{ account.account_number }}{% endif %}
+            {% if account.ifsc_code %} · IFSC: {{ account.ifsc_code }}{% endif %}
+            · <span class="badge bg-secondary">{{ account.get_account_type_display }}</span>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-success"
+                hx-get="{% url 'accounting:bank_transaction_add' account.pk %}"
+                hx-target="#mainModalContent">
+            <i class="bi bi-plus-circle me-1"></i>Add Transaction
+        </button>
+        <a href="{% url 'accounting:bank_account_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm border-start border-4 border-primary h-100">
+            <div class="card-body">
+                <small class="text-muted text-uppercase fw-semibold">Opening</small>
+                <h5 class="mb-0 fw-bold">₹{{ opening_balance|rupee }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm border-start border-4 border-success h-100">
+            <div class="card-body">
+                <small class="text-muted text-uppercase fw-semibold">Deposits</small>
+                <h5 class="mb-0 fw-bold text-success">₹{{ total_deposit|rupee }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm border-start border-4 border-danger h-100">
+            <div class="card-body">
+                <small class="text-muted text-uppercase fw-semibold">Withdrawals</small>
+                <h5 class="mb-0 fw-bold text-danger">₹{{ total_withdrawal|rupee }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm border-start border-4 {% if closing_balance < 0 %}border-danger{% else %}border-info{% endif %} h-100">
+            <div class="card-body">
+                <small class="text-muted text-uppercase fw-semibold">Closing</small>
+                <h5 class="mb-0 fw-bold {% if closing_balance < 0 %}text-danger{% else %}text-info{% endif %}">
+                    ₹{{ closing_balance|rupee }}
+                </h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters + Actions -->
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <form id="bank-statement-filter" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Search</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control"
+                           placeholder="Description, reference..."
+                           value="{{ search }}"
+                           hx-get="{% url 'accounting:bank_statement' account.pk %}"
+                           hx-trigger="keyup changed delay:400ms"
+                           hx-target="#bank-statement-table"
+                           hx-include="#bank-statement-filter"
+                           hx-push-url="true">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Type</label>
+                <select name="txn_type" class="form-select form-select-sm"
+                        hx-get="{% url 'accounting:bank_statement' account.pk %}"
+                        hx-trigger="change"
+                        hx-target="#bank-statement-table"
+                        hx-include="#bank-statement-filter"
+                        hx-push-url="true">
+                    <option value="">All</option>
+                    <option value="deposit" {% if txn_type == 'deposit' %}selected{% endif %}>Deposits</option>
+                    <option value="withdrawal" {% if txn_type == 'withdrawal' %}selected{% endif %}>Withdrawals</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">From</label>
+                <input type="date" name="date_from" class="form-control form-control-sm"
+                       value="{{ date_from }}"
+                       hx-get="{% url 'accounting:bank_statement' account.pk %}"
+                       hx-trigger="change"
+                       hx-target="#bank-statement-table"
+                       hx-include="#bank-statement-filter"
+                       hx-push-url="true">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">To</label>
+                <input type="date" name="date_to" class="form-control form-control-sm"
+                       value="{{ date_to }}"
+                       hx-get="{% url 'accounting:bank_statement' account.pk %}"
+                       hx-trigger="change"
+                       hx-target="#bank-statement-table"
+                       hx-include="#bank-statement-filter"
+                       hx-push-url="true">
+            </div>
+            <div class="col-md-1">
+                <a href="{% url 'accounting:bank_statement' account.pk %}"
+                   class="btn btn-outline-secondary btn-sm w-100" title="Reset">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </a>
+            </div>
+            <div class="col-md-2 text-end">
+                <div class="btn-group btn-group-sm w-100">
+                    <button type="button" class="btn btn-outline-dark" onclick="printBankStatement()" title="Print">
+                        <i class="bi bi-printer"></i>
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="exportBankStatementExcel()" title="Excel">
+                        <i class="bi bi-file-earmark-excel"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Statement Table -->
+<div id="bank-statement-table">
+    {% include "bank/partials/bank_statement_table.html" %}
+</div>
+
+<script>
+    function _getBankFilters() {
+        const params = new URLSearchParams();
+        const form = document.getElementById('bank-statement-filter');
+        if (!form) return params;
+        const fd = new FormData(form);
+        for (const [k, v] of fd.entries()) {
+            if (v && v.trim() !== '') params.append(k, v);
+        }
+        return params;
+    }
+
+    function printBankStatement() {
+        const params = _getBankFilters();
+        params.set('print', '1');
+        const url = "{% url 'accounting:bank_statement' account.pk %}?" + params.toString();
+        window.open(url, '_blank');
+    }
+
+    function exportBankStatementExcel() {
+        const params = _getBankFilters();
+        const url = "{% url 'accounting:bank_statement_excel' account.pk %}?" + params.toString();
+        window.location.href = url;
+    }
+</script>
+
+{% endblock %}

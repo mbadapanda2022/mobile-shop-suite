@@ -1,0 +1,21 @@
+{% extends "base_staff.html" %}
+{% load static %}
+
+{% block title %}{{ action }} {{ model_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3" style="max-width: 720px;">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url list_url_name %}">{{ list_label }}</a></li>
+            <li class="breadcrumb-item active">{{ action }} {{ model_name }}</li>
+        </ol>
+    </nav>
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-semibold">{{ action }} {{ model_name }}</div>
+        <div class="card-body">
+            {% include form_template %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,297 @@
+{% load math_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Statement of Account — {{ contact.name }}</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10px;
+    color: #222;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #0f766e;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .company-name { font-size: 18px; font-weight: bold; color: #0f766e; margin: 0; }
+  .company-info { font-size: 9px; color: #555; margin-top: 3px; }
+  .doc-title { font-size: 15px; font-weight: bold; margin: 0; text-align: right; color: #0f766e; }
+  .party-info { font-size: 10px; margin-top: 4px; text-align: right; }
+
+  /* Snapshot cards */
+  .snapshot { display: flex; gap: 8px; margin-bottom: 10px; }
+  .snapshot-card {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-left-width: 4px;
+    border-radius: 4px;
+  }
+  .snapshot-card.opening  { border-left-color: #0f766e; background: #e6f4f1; }
+  .snapshot-card.billed   { border-left-color: #198754; background: #d4edda; }
+  .snapshot-card.received { border-left-color: #dc3545; background: #f8d7da; }
+  .snapshot-card.closing  { border-left-color: #0f766e; background: #e6f4f1; }
+  .snapshot-label {
+    font-size: 8.5px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .snapshot-value { font-size: 14px; font-weight: bold; margin-top: 2px; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  th, td {
+    border: 1px solid #999;
+    padding: 4px 6px;
+    font-size: 9.5px;
+    vertical-align: top;
+  }
+  thead th {
+    background: #0f766e;
+    color: #fff;
+    text-align: center;
+    font-size: 9px;
+    padding: 5px 4px;
+  }
+  .text-end    { text-align: right; }
+  .text-center { text-align: center; }
+  .row-alt   { background: #f8f9fa; }
+  .opening-row { background: #eef2f7; font-weight: bold; }
+  .total-row { background: #e2e6ea; font-weight: bold; }
+  .closing-row { background: #d4edda; font-weight: bold; }
+  .ref-badge { color: #555; font-size: 8.5px; }
+  .footer-note {
+    margin-top: 12px;
+    font-size: 8.5px;
+    color: #666;
+    text-align: center;
+    border-top: 1px solid #ddd;
+    padding-top: 6px;
+  }
+  .dr-badge { color: #198754; font-weight: bold; font-size: 8.5px; }
+  .cr-badge { color: #b8860b; font-weight: bold; font-size: 8.5px; }
+
+  .print-actions {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .print-actions button {
+    padding: 6px 16px;
+    font-size: 12px;
+    cursor: pointer;
+    background: #0f766e;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+  }
+  @media print {
+    .print-actions { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="print-actions">
+  <button onclick="window.print();">🖨️ Print</button>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div>
+    <p class="company-name">{{ company.name }}</p>
+    <div class="company-info">
+      {% if company.address %}{{ company.address }}<br>{% endif %}
+      {% if company.phone %}Phone: {{ company.phone }}{% endif %}
+      {% if company.email %} · {{ company.email }}{% endif %}
+      {% if company.gstin %}<br>GSTIN: {{ company.gstin }}{% endif %}
+    </div>
+  </div>
+  <div>
+    <p class="doc-title">STATEMENT OF ACCOUNT</p>
+    <div class="party-info">
+      <strong>{{ contact.name }}</strong>
+      {% if contact.company_name %} · {{ contact.company_name }}{% endif %}
+      <span class="ref-badge">({{ contact.get_contact_type_display }})</span><br>
+      {% if contact.address %}{{ contact.address|linebreaks }}<br>{% endif %}
+      {% if contact.phone %}Phone: {{ contact.phone }}<br>{% endif %}
+      {% if contact.email %}Email: {{ contact.email }}<br>{% endif %}
+      {% if contact.gstin %}GSTIN: {{ contact.gstin }}<br>{% endif %}
+  </div>
+  </div>
+</div>
+
+<!-- Snapshot -->
+<div class="snapshot">
+  <div class="snapshot-card opening">
+    <div class="snapshot-label">Opening Balance (B/F)</div>
+    <div class="snapshot-value">
+      ₹{{ opening_net|abs_filter|rupee }}
+      {% if opening_net > 0 %}<span class="dr-badge">Dr</span>
+      {% elif opening_net < 0 %}<span class="cr-badge">Cr</span>{% endif %}
+    </div>
+    <div style="font-size:8.5px; color:#666;">
+      {% if opening_as_on_date %}as on {{ opening_as_on_date|date:"d M Y" }}{% else %}starting point{% endif %}
+    </div>
+  </div>
+  <div class="snapshot-card billed">
+    <div class="snapshot-label">Billed / Purchased</div>
+    <div class="snapshot-value" style="color:#198754;">+ ₹{{ period_billed|rupee }}</div>
+    <div style="font-size:8.5px; color:#666;">
+      {% if period_purchased > 0 %}Orders: ₹{{ period_purchased|rupee }}{% else %}&nbsp;{% endif %}
+    </div>
+  </div>
+  <div class="snapshot-card received">
+    <div class="snapshot-label">Received / Paid</div>
+    <div class="snapshot-value" style="color:#dc3545;">− ₹{{ period_received|rupee }}</div>
+    <div style="font-size:8.5px; color:#666;">
+      {% if period_paid > 0 %}Paid: ₹{{ period_paid|rupee }}{% else %}&nbsp;{% endif %}
+    </div>
+  </div>
+  <div class="snapshot-card closing">
+    <div class="snapshot-label">Closing Balance (C/F)</div>
+    <div class="snapshot-value">
+      ₹{{ net_position|abs_filter|rupee }}
+      {% if net_position > 0 %}<span class="dr-badge">Dr</span>
+      {% elif net_position < 0 %}<span class="cr-badge">Cr</span>{% endif %}
+    </div>
+    <div style="font-size:8.5px; color:#666;">
+      {% if net_position > 0 %}They owe us{% elif net_position < 0 %}We owe them{% else %}Settled{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if search or txn_type or date_from or date_to %}
+<div style="background:#f8f9fa; border:1px solid #dee2e6; border-radius:4px; padding:6px 10px; margin-bottom:8px; font-size:9px;">
+  <strong>Filters applied:</strong>
+  {% if search %}<span style="background:#e9ecef; padding:1px 8px; border-radius:10px; margin-right:6px;">🔍 Search: {{ search }}</span>{% endif %}
+  {% if txn_type %}<span style="background:#e9ecef; padding:1px 8px; border-radius:10px; margin-right:6px;">📌 Type: {{ txn_type|title }}</span>{% endif %}
+  {% if date_from %}<span style="background:#e9ecef; padding:1px 8px; border-radius:10px; margin-right:6px;">📅 From: {{ date_from }}</span>{% endif %}
+  {% if date_to %}<span style="background:#e9ecef; padding:1px 8px; border-radius:10px; margin-right:6px;">📅 To: {{ date_to }}</span>{% endif %}
+</div>
+{% endif %}
+
+<!-- Main Table (Bank-style single-column) -->
+<table>
+  <thead>
+    <tr>
+      <th style="width: 80px;">Date</th>
+      <th>Particulars</th>
+      <th style="width: 90px;">Ref</th>
+      <th class="text-end" style="width: 90px;">Debit (₹)</th>
+      <th class="text-end" style="width: 90px;">Credit (₹)</th>
+      <th class="text-end" style="width: 110px;">Balance</th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- Opening -->
+    <tr class="opening-row">
+      <td class="text-center">
+        {% if opening_as_on_date %}{{ opening_as_on_date|date:"d-m-Y" }}{% else %}—{% endif %}
+      </td>
+      <td>
+        Opening Balance (B/F)
+        {% if opening_as_on_date %}<br><span style="font-size:8.5px; color:#666;">as on {{ opening_as_on_date|date:"d M Y" }}</span>{% endif %}
+      </td>
+      <td class="text-center">—</td>
+      <td class="text-end">—</td>
+      <td class="text-end">—</td>
+      <td class="text-end">
+        ₹{{ opening_net|abs_filter|rupee }}
+        {% if opening_net > 0 %}<span class="dr-badge">Dr</span>
+        {% elif opening_net < 0 %}<span class="cr-badge">Cr</span>{% endif %}
+      </td>
+    </tr>
+
+    <!-- Transactions -->
+    {% for row in rows %}
+    <tr {% if forloop.counter|divisibleby:2 %}class="row-alt"{% endif %}>
+      <td class="text-center">{{ row.date|date:"d-m-Y" }}</td>
+      <td>
+          {{ row.description }}
+          {% if 'Discount' in row.description %}
+              <span style="background:#fff3cd; padding:1px 6px; border-radius:8px; font-size:8px; margin-left:4px; color:#856404;">
+                  ADJUST
+              </span>
+          {% elif 'Advance' in row.description %}
+              <span style="background:#e6f4f1; padding:1px 6px; border-radius:8px; font-size:8px; margin-left:4px; color:#115e59;">
+                  ADV
+              </span>
+          {% endif %}
+          {% if row.reference %}<br><span class="ref-badge">Ref: {{ row.reference }}</span>{% endif %}
+      </td>
+      <td class="text-center">
+        {% if row.reference %}{{ row.reference }}{% else %}—{% endif %}
+      </td>
+      <td class="text-end">
+        {% if row.debit_amount > 0 %}₹{{ row.debit_amount|rupee }}{% endif %}
+      </td>
+      <td class="text-end">
+        {% if row.credit_amount > 0 %}₹{{ row.credit_amount|rupee }}{% endif %}
+      </td>
+      <td class="text-end">
+        ₹{{ row.net|abs_filter|rupee }}
+        {% if row.net > 0 %}<span class="dr-badge">Dr</span>
+        {% elif row.net < 0 %}<span class="cr-badge">Cr</span>{% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr>
+      <td colspan="6" class="text-center" style="padding: 20px;">
+        No transactions found for the selected period.
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr class="total-row">
+      <td colspan="3" class="text-end">Period Totals →</td>
+      <td class="text-end">₹{{ total_debit|rupee }}</td>
+      <td class="text-end">₹{{ total_credit|rupee }}</td>
+      <td></td>
+    </tr>
+    <tr class="closing-row">
+      <td colspan="5" class="text-end">
+        Closing Balance (C/F)
+        {% if date_to %}<span style="font-size:8.5px; color:#666;">(as on {{ date_to }})</span>{% endif %}
+      </td>
+      <td class="text-end">
+        ₹{{ net_position|abs_filter|rupee }}
+        {% if net_position > 0 %}<span class="dr-badge">Dr</span>
+        {% elif net_position < 0 %}<span class="cr-badge">Cr</span>{% endif %}
+      </td>
+    </tr>
+  </tfoot>
+</table>
+
+<div class="footer-note">
+  This is a computer-generated statement.
+  Generated on {{ "now"|date:"d-M-Y H:i" }} by {{ company.name }}.
+  <br>
+  <strong>Legend:</strong> Dr = They owe us · Cr = We owe them ·
+  Balance = Running net position.
+  <br>
+  <strong>Verify:</strong> Opening Balance + Total Debits − Total Credits = Closing Balance.
+  <br><br>
+  {% if net_position > 0 %}
+    <strong>{{ contact.name }} owes us ₹{{ net_position|rupee }}.</strong>
+  {% elif net_position < 0 %}
+    <strong>We owe {{ contact.name }} ₹{{ net_position|abs_filter|rupee }}.</strong>
+  {% else %}
+    <strong>Account is fully settled.</strong>
+  {% endif %}
+</div>
+
+</body>
+</html>

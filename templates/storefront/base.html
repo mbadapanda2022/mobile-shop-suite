@@ -1,0 +1,14 @@
+{% extends "base_public.html" %}
+{% load static %}
+
+{% block title %}{% block sf_title %}Shop{% endblock %} – {{ company.name|default:"My Company" }}{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/storefront.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5" id="main-content">
+    {% block sf_body %}{% endblock %}
+</main>
+{% endblock %}

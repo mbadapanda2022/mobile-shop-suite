@@ -1,0 +1,117 @@
+﻿<!-- templates/landing/_footer.html -->
+{% load static %}
+<footer class="public-footer pt-5 pb-4">
+    <div class="container">
+        <div class="row g-4 g-lg-5">
+            <!-- Column 1: Company Info & Social Links -->
+            <div class="col-lg-4">
+                <h5 class="d-flex align-items-center gap-2">
+                    {% if logo_url %}
+                        <img src="{{ logo_url }}" alt="{{ company.name }} logo" height="34">
+                    {% else %}
+                        <span class="brand-mark"><i class="bi bi-laptop" aria-hidden="true"></i></span>
+                    {% endif %}
+                    {{ company.name|default:"My Company" }}
+                </h5>
+                <div class="footer-heading-rule" aria-hidden="true"></div>
+                <p class="footer-about">{{ company.about_text|default:"Your trusted repair partner since 2015. We combine technical expertise with genuine care for your devices." }}</p>
+
+                <!-- Social Links + Google Review -->
+                <div class="d-flex gap-2 mt-4 flex-wrap align-items-center">
+                    {% if company.facebook_url %}
+                        <a href="{{ company.facebook_url }}" target="_blank" rel="noopener noreferrer" class="social-btn" title="Facebook" aria-label="Facebook"><i class="bi bi-facebook" aria-hidden="true"></i></a>
+                    {% endif %}
+                    {% if company.instagram_url %}
+                        <a href="{{ company.instagram_url }}" target="_blank" rel="noopener noreferrer" class="social-btn" title="Instagram" aria-label="Instagram"><i class="bi bi-instagram" aria-hidden="true"></i></a>
+                    {% endif %}
+                    {% if company.youtube_url %}
+                        <a href="{{ company.youtube_url }}" target="_blank" rel="noopener noreferrer" class="social-btn" title="YouTube" aria-label="YouTube"><i class="bi bi-youtube" aria-hidden="true"></i></a>
+                    {% endif %}
+                    {% if company.whatsapp_number %}
+                        <a href="https://wa.me/{{ company.whatsapp_number|cut:'+'|cut:'-'|cut:' ' }}" target="_blank" rel="noopener noreferrer" class="social-btn" title="WhatsApp" aria-label="WhatsApp"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>
+                    {% endif %}
+                    {% if company.google_review_link %}
+                        <a href="{{ company.google_review_link }}" target="_blank" rel="noopener noreferrer" class="social-btn" title="Google Review" aria-label="Google Review"><i class="bi bi-google" aria-hidden="true"></i></a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Column 2: Quick Links -->
+            <div class="col-6 col-lg-2">
+                <h6>Quick Links</h6>
+                <div class="footer-heading-rule" aria-hidden="true"></div>
+                <ul class="list-unstyled footer-links mb-0">
+                    <li><a href="/#services">Services</a></li>
+                    <li><a href="/shop/">Shop Products</a></li>
+                    
+                    <li><a href="/#why-us">Why Us</a></li>
+                    <li><a href="/#testimonials">Reviews</a></li>
+                    <li><a href="/#faq">FAQ</a></li>
+                    <li><a href="/#contact">Contact</a></li>
+                </ul>
+            </div>
+
+            <!-- Column 3: Support -->
+            <div class="col-6 col-lg-2">
+                <h6>Support</h6>
+                <div class="footer-heading-rule" aria-hidden="true"></div>
+                <ul class="list-unstyled footer-links mb-0">
+                    <li><a href="{% url 'privacy_policy' %}">Privacy Policy</a></li>
+                    <li><a href="{% url 'cookie_policy' %}">Cookie Policy</a></li>
+                    <li><a href="{% url 'terms_of_service' %}">Terms of Service</a></li>
+                    <li><a href="{% url 'return_policy' %}">Return Policy</a></li>
+                </ul>
+            </div>
+
+            <!-- Column 4: Contact Details -->
+            <div class="col-lg-4">
+                <h6>Contact</h6>
+                <div class="footer-heading-rule" aria-hidden="true"></div>
+                <ul class="list-unstyled footer-contact mb-0">
+                    <li>
+                        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                        <span>{{ company.address }}</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-telephone-fill" aria-hidden="true"></i>
+                        <a href="tel:{{ company.phone }}">{{ company.phone }}</a>
+                    </li>
+                    {% if company.whatsapp_number %}
+                    <li>
+                        <i class="bi bi-whatsapp" aria-hidden="true"></i>
+                        <a href="https://wa.me/{{ company.whatsapp_number|cut:'+'|cut:'-'|cut:' ' }}" target="_blank" rel="noopener noreferrer">{{ company.whatsapp_number }}</a>
+                    </li>
+                    {% endif %}
+                    <li>
+                        <i class="bi bi-envelope-fill" aria-hidden="true"></i>
+                        <a href="mailto:{{ company.email }}">{{ company.email }}</a>
+                    </li>
+                    <li>
+                        <i class="bi bi-clock-fill" aria-hidden="true"></i>
+                        <span>{{ company.working_hours }}</span>
+                    </li>
+                    {% if company.gstin %}
+                    <li>
+                        <i class="bi bi-credit-card-2-front-fill" aria-hidden="true"></i>
+                        <span>GST: {{ company.gstin }}</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Copyright + Developer Credit -->
+        <div class="footer-bottom d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 text-center text-md-start">
+            <small>
+                &copy; {% now "Y" %} {{ company.name|default:"My Company" }}. All rights reserved.
+            </small>
+            <small class="dev-credit">
+                <i class="bi bi-code-slash text-info me-1" aria-hidden="true"></i>
+                Designed &amp; Developed by
+                <span class="dev-credit-link fw-semibold text-white-50">Manoj Badapanda</span>
+                <span class="text-secondary mx-1">â€¢</span>
+                <span class="text-info-emphasis">Full Stack Software Developer</span>
+            </small>
+        </div>
+    </div>
+</footer>

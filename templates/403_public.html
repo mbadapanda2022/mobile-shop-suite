@@ -1,0 +1,10 @@
+{% extends "error_base.html" %}
+{% block title %}403 – Access Denied{% endblock %}
+{% block error_accent %}#b91c1c{% endblock %}
+{% block error_code %}403{% endblock %}
+{% block error_label %}403{% endblock %}
+{% block heading %}Access Denied{% endblock %}
+{% block message %}You don't have permission to access this page.{% endblock %}
+{% block actions %}
+    <a class="error-btn error-btn-primary" href="/">Back to Home</a>
+{% endblock %}

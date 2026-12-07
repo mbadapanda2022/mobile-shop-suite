@@ -1,0 +1,108 @@
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ============================================================
+# Virtual environments
+# ============================================================
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ============================================================
+# Django
+# ============================================================
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
+*.sqlite3
+*.sqlite3-journal
+/media/
+/staticfiles/
+/logs/
+
+# ============================================================
+# Environment / secrets  (NEVER commit)
+# ============================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+service-account*.json
+secrets.json
+
+# ============================================================
+# Test / coverage
+# ============================================================
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.tox/
+nosetests.xml
+coverage.xml
+*.cover
+
+# ============================================================
+# IDE / editors / OS
+# ============================================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# Local tooling / scratch (not part of the project)
+# ============================================================
+.kilo/
+.perch/
+.qa_*
+_tmp_*
+tmp/
+scratch/
+_backups/
+backup.json
+backup_*.json
+*.json.bak
+
+# ============================================================
+# Build / deploy artifacts
+# ============================================================
+demo_package/dist/
+demo_package/build/
+demo_package/output/
+demo_package/deadline.txt
+*.zip
+*.tar.gz

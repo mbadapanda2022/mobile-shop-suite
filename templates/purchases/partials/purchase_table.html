@@ -1,0 +1,208 @@
+{% load math_filters %}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 pp-sticky-last">
+                <thead class="table-light">
+                    <tr>
+                        <th>Purchase #</th>
+                        <th>Date</th>
+                        <th>Vendor</th>
+                        <th class="text-end">Subtotal</th>
+                        <th class="text-end">Freight</th>
+                        <th class="text-end">Tax</th>
+                        <th class="text-end">Grand Total</th>
+                        <th>Status</th>
+                        <th class="text-center" style="width:60px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for purchase in purchases %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'accounting:purchase_detail' purchase.pk %}"
+                               class="fw-bold text-decoration-none">
+                                {{ purchase.purchase_number }}
+                            </a>
+                        </td>
+                        <td class="text-nowrap">{{ purchase.date|date:"d M Y" }}</td>
+                        <td>
+                            {{ purchase.vendor.name }}
+                            {% if purchase.vendor.phone %}
+                                <br><small class="text-muted"><i class="bi bi-telephone me-1"></i>{{ purchase.vendor.phone }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">₹{{ purchase.subtotal|rupee }}</td>
+                        <td class="text-end">
+                            {% if purchase.freight_charge > 0 %}
+                                ₹{{ purchase.freight_charge|rupee }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td class="text-end">₹{{ purchase.tax_amount|rupee }}</td>
+                        <td class="text-end fw-bold">₹{{ purchase.grand_total|rupee }}</td>
+                        <td>
+                            {% if purchase.settlement_status == 'paid' %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle me-1"></i>Paid
+                                </span>
+                            {% elif purchase.settlement_status == 'partial' %}
+                                <span class="badge bg-info text-dark">
+                                    <i class="bi bi-circle-half me-1"></i>Partial
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-clock me-1"></i>Unpaid
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                        type="button"
+                                        data-bs-toggle="dropdown"
+                                        data-bs-auto-close="outside"
+                                        data-bs-strategy="fixed"
+                                        data-bs-boundary="viewport">
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'accounting:purchase_detail' purchase.pk %}">
+                                            <i class="bi bi-eye me-2 text-primary"></i>View Details
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'accounting:purchase_update' purchase.pk %}">
+                                            <i class="bi bi-pencil me-2 text-warning"></i>Edit
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'accounting:purchase_print' purchase.pk %}" target="_blank">
+                                            <i class="bi bi-printer me-2 text-info"></i>Print
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{% url 'accounting:purchase_detail' purchase.pk %}#payment-settlement">
+                                            <i class="bi bi-cash-coin me-2 text-success"></i>Record / Apply Payment
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a class="dropdown-item"
+                                           href="{% url 'accounting:vendor_statement' purchase.vendor.pk %}">
+                                            <i class="bi bi-file-text me-2 text-secondary"></i>Vendor Statement
+                                        </a>
+                                    </li>
+                                    {% with wa_url=purchase.whatsapp_share_url %}
+                                    {% if wa_url %}
+                                    <li>
+                                        <a class="dropdown-item"
+                                           href="{{ wa_url }}"
+                                           target="_blank">
+                                            <i class="bi bi-whatsapp me-2 text-success"></i>WhatsApp
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {% endwith %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <button class="dropdown-item text-danger"
+                                                hx-delete="{% url 'accounting:purchase_delete' purchase.pk %}"
+                                                hx-confirm="Delete this purchase? Stock will be reversed."
+                                                hx-target="body"
+                                                hx-swap="none">
+                                            <i class="bi bi-trash me-2"></i>Delete
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="bi bi-inbox display-6 d-block mb-3 text-muted opacity-50"></i>
+                            <h5 class="text-muted">No purchases found</h5>
+                            <p class="text-muted mb-0">Try adjusting your filters or create a new purchase.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="6" class="text-end">Total →</td>
+                        <td class="text-end">₹{{ total_amount|rupee }}</td>
+                        <td colspan="2"></td>
+                    </tr>
+                    <tr class="small">
+                        <td colspan="6" class="text-end fw-normal">Paid (applied) →</td>
+                        <td class="text-end text-success">₹{{ total_paid|rupee }}</td>
+                        <td colspan="2"></td>
+                    </tr>
+                    <tr class="small">
+                        <td colspan="6" class="text-end fw-normal">Outstanding →</td>
+                        <td class="text-end text-danger">₹{{ total_unpaid|rupee }}</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white border-0">
+        <nav aria-label="Purchase pagination">
+            <ul class="pagination justify-content-center mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="#"
+                    hx-get="{% url 'accounting:purchase_list' %}?page=1{% if search %}&search={{ search|urlencode }}{% endif %}{% if vendor_id %}&vendor={{ vendor_id }}{% endif %}{% if paid %}&paid={{ paid }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}"
+                    hx-target="#purchase-table-container">
+                        <i class="bi bi-chevron-double-left"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="#"
+                    hx-get="{% url 'accounting:purchase_list' %}?page={{ page_obj.previous_page_number }}{% if search %}&search={{ search|urlencode }}{% endif %}{% if vendor_id %}&vendor={{ vendor_id }}{% endif %}{% if paid %}&paid={{ paid }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}"
+                    hx-target="#purchase-table-container">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-double-left"></i></span></li>
+                <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+                {% endif %}
+
+                <li class="page-item active">
+                    <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                </li>
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="#"
+                    hx-get="{% url 'accounting:purchase_list' %}?page={{ page_obj.next_page_number }}{% if search %}&search={{ search|urlencode }}{% endif %}{% if vendor_id %}&vendor={{ vendor_id }}{% endif %}{% if paid %}&paid={{ paid }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}"
+                    hx-target="#purchase-table-container">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="#"
+                    hx-get="{% url 'accounting:purchase_list' %}?page={{ page_obj.paginator.num_pages }}{% if search %}&search={{ search|urlencode }}{% endif %}{% if vendor_id %}&vendor={{ vendor_id }}{% endif %}{% if paid %}&paid={{ paid }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}"
+                    hx-target="#purchase-table-container">
+                        <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+                <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-double-right"></i></span></li>
+                {% endif %}
+            </ul>
+        </nav>
+        <p class="text-center text-muted small mb-0 mt-2">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} —
+            showing {{ page_obj.object_list|length }} of {{ page_obj.paginator.count }} purchases.
+        </p>
+    </div>
+    {% endif %}
+</div>

@@ -1,0 +1,31 @@
+<!-- templates/tracking/invalid.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#0b252b">
+    <title>Invalid Tracking Link</title>
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link href="{% static 'bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
+</head>
+<body style="background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); min-height: 100vh; font-family: 'Segoe UI', system-ui, sans-serif;">
+    <main class="container d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+        <div class="card border-0 shadow-lg p-5 text-center" style="max-width: 480px; border-radius: 20px;">
+            <i class="bi bi-exclamation-circle display-1 text-warning mb-3"></i>
+            <h3 class="fw-bold mb-3">Invalid or Expired Link</h3>
+            <p class="text-muted mb-4">
+                This tracking link is either invalid or has expired (90 days).
+                Please contact the service center for a new link.
+            </p>
+            <div class="alert alert-info mb-0" style="border-radius: 12px;">
+                <i class="bi bi-info-circle"></i>
+                Your repair is safe — only the tracking link needs refreshing.
+            </div>
+        </div>
+    </main>
+</body>
+</html>

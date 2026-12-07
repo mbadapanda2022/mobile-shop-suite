@@ -1,0 +1,52 @@
+{% load static %}
+<form method="post"
+      hx-post="{% url 'customer:customer_profile_update' %}"
+      hx-target="#profile-container"
+      hx-swap="innerHTML"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+      hx-indicator="#profile-spinner"
+      novalidate>
+    {% csrf_token %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h5 class="fw-semibold mb-3">
+                <i class="bi bi-pencil me-2 text-primary"></i>Edit Profile
+            </h5>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2">
+                    {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="row g-3">
+                {% for field in form %}
+                <div class="{% if field.name == 'address' %}col-12{% else %}col-md-6{% endif %}">
+                    <label class="form-label fw-semibold" for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+                    {{ field }}
+                    <div id="field-{{ field.name }}" class="invalid-feedback d-block">
+                        {% for error in field.errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                    {% if field.help_text %}
+                        <small class="text-muted">{{ field.help_text }}</small>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="card-footer bg-white d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                <span id="profile-spinner" class="spinner-border spinner-border-sm d-none me-1"></span>
+                <i class="bi bi-check-circle me-1"></i> Save Changes
+            </button>
+            <button type="button" class="btn btn-secondary"
+                    hx-get="{% url 'customer:customer_profile' %}"
+                    hx-target="#profile-container"
+                    hx-swap="innerHTML">
+                Cancel
+            </button>
+        </div>
+    </div>
+</form>

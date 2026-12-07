@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% load static math_filters %}
+
+{% block content %}
+<div class="container-fluid px-4 py-3">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-semibold mb-0">
+                <i class="bi bi-file-earmark-text text-primary me-2"></i>Customer Statement
+            </h3>
+            <p class="text-muted small mt-1">
+                <strong>{{ contact.name }}</strong> 
+                ({{ contact.phone|default:"No phone" }}) 
+                {% if contact.email %} • {{ contact.email }}{% endif %}
+            </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-success" 
+                    onclick="downloadWithFilters('excel')" title="Download Excel">
+                <i class="bi bi-file-earmark-excel"></i> Excel
+            </button>
+            <button type="button" class="btn btn-warning" 
+                    onclick="downloadWithFilters('whatsapp')" title="Send via WhatsApp">
+                <i class="bi bi-whatsapp"></i> WhatsApp
+            </button>
+            <button type="button" class="btn btn-secondary" 
+                    onclick="downloadWithFilters('print')" title="Print Statement">
+                <i class="bi bi-printer"></i> Print
+            </button>
+            <a href="{% url 'accounting:contact_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <!-- Active Filters Display -->
+    <div id="active-filters" class="alert alert-info py-2 mb-3 d-none">
+        <small>
+            <i class="bi bi-funnel-fill"></i> <strong>Active Filters:</strong>
+            <span id="active-filters-text"></span>
+        </small>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                        <i class="bi bi-currency-rupee fs-4 text-primary"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block">Opening Balance</small>
+                        <h5 class="mb-0 fw-bold">₹{{ opening|rupee }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3">
+                        <i class="bi bi-arrow-down-circle fs-4 text-success"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block">Total Debit</small>
+                        <h5 class="mb-0 fw-bold">₹{{ dr_total|rupee }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="rounded-circle bg-danger bg-opacity-10 p-3 me-3">
+                        <i class="bi bi-arrow-up-circle fs-4 text-danger"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block">Total Credit</small>
+                        <h5 class="mb-0 fw-bold">₹{{ cr_total|rupee }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center">
+                    <div class="rounded-circle bg-info bg-opacity-10 p-3 me-3">
+                        <i class="bi bi-cash-stack fs-4 text-info"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block">Closing Balance</small>
+                        <h5 class="mb-0 fw-bold">₹{{ closing|rupee }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form id="statement-filter-form" class="row g-3">
+                <div class="col-md-2">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" placeholder="Search invoice, device..." 
+                               name="search" value="{{ search }}"
+                               hx-get="{% url 'accounting:customer_statement' contact.id %}" 
+                               hx-trigger="keyup changed delay:300ms" 
+                               hx-target="#statement-table-container"
+                               hx-include="#statement-filter-form"
+                               hx-push-url="true"
+                               onkeyup="updateActiveFilters()">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" name="txn_type" 
+                            hx-get="{% url 'accounting:customer_statement' contact.id %}" 
+                            hx-trigger="change" 
+                            hx-target="#statement-table-container"
+                            hx-include="#statement-filter-form"
+                            hx-push-url="true"
+                            onchange="updateActiveFilters()">
+                        <option value="">All Types</option>
+                        <option value="invoice" {% if txn_type == 'invoice' %}selected{% endif %}>Invoices</option>
+                        <option value="payment" {% if txn_type == 'payment' %}selected{% endif %}>Payments</option>
+                        <option value="discount" {% if txn_type == 'discount' %}selected{% endif %}>Discounts</option>
+                        <option value="journal" {% if txn_type == 'journal' %}selected{% endif %}>Journal</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" name="sort"
+                            title="Sort Order"
+                            hx-get="{% url 'accounting:customer_statement' contact.id %}" 
+                            hx-trigger="change" 
+                            hx-target="#statement-table-container"
+                            hx-include="#statement-filter-form"
+                            hx-push-url="true"
+                            onchange="updateActiveFilters()">
+                        <option value="desc" {% if sort != 'asc' %}selected{% endif %}>↓ Newest First</option>
+                        <option value="asc"  {% if sort == 'asc' %}selected{% endif %}>↑ Oldest First</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" class="form-control" name="date_from" value="{{ date_from }}"
+                           placeholder="From Date"
+                           hx-get="{% url 'accounting:customer_statement' contact.id %}" 
+                           hx-trigger="change" 
+                           hx-target="#statement-table-container"
+                           hx-include="#statement-filter-form"
+                           hx-push-url="true"
+                           onchange="updateActiveFilters()">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" class="form-control" name="date_to" value="{{ date_to }}"
+                           placeholder="To Date"
+                           hx-get="{% url 'accounting:customer_statement' contact.id %}" 
+                           hx-trigger="change" 
+                           hx-target="#statement-table-container"
+                           hx-include="#statement-filter-form"
+                           hx-push-url="true"
+                           onchange="updateActiveFilters()">
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-secondary w-100" 
+                            onclick="resetFilters()">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statement Table Container -->
+    <div id="statement-table-container">
+        {% include "statements/partials/customer_statement_table.html" %}
+    </div>
+</div>
+
+<script>
+// ============================================================
+// Build current filter params from form
+// ============================================================
+function getCurrentFilterParams() {
+    const form = document.getElementById('statement-filter-form');
+    const formData = new FormData(form);
+    const params = new URLSearchParams();
+    
+    for (const [key, value] of formData.entries()) {
+        if (value && value.trim() !== '') {
+            params.append(key, value);
+        }
+    }
+    return params;
+}
+
+// ============================================================
+// Download (Print / Excel / WhatsApp) with current filters
+// ============================================================
+function downloadWithFilters(type) {
+    const params = getCurrentFilterParams();
+    params.set('sort', 'asc');
+    const queryString = params.toString();
+    const baseParams = queryString ? '?' + queryString : '';
+
+    let url = '';
+    let target = '_blank';
+
+    if (type === 'print') {
+        url = "{% url 'accounting:customer_statement_print' contact.id %}" + baseParams;
+    } else if (type === 'excel') {
+        url = "{% url 'accounting:customer_statement_excel' contact.id %}" + baseParams;
+        target = '_self';
+    } else if (type === 'whatsapp') {
+        url = "{% url 'accounting:customer_statement_whatsapp' contact.id %}" + baseParams;
+        target = '_blank';
+    }
+
+    if (queryString) {
+        showInfoToast('Statement will be generated with current filters');
+    }
+
+    window.open(url, target);
+}
+
+// ============================================================
+// Reset filters
+// ============================================================
+function resetFilters() {
+    const form = document.getElementById('statement-filter-form');
+    form.reset();
+    
+    form.querySelector('[name="date_from"]').value = '';
+    form.querySelector('[name="date_to"]').value = '';
+    form.querySelector('[name="search"]').value = '';
+    form.querySelector('[name="txn_type"]').value = '';
+    const sortField = form.querySelector('[name="sort"]');
+    if (sortField) sortField.value = 'desc';
+    
+    htmx.ajax('GET', "{% url 'accounting:customer_statement' contact.id %}?sort=desc", {
+        target: '#statement-table-container',
+        swap: 'innerHTML'
+    });
+    
+    window.history.pushState({}, '', "{% url 'accounting:customer_statement' contact.id %}?sort=desc");
+    updateActiveFilters();
+}
+
+// ============================================================
+// Show active filters indicator
+// ============================================================
+function updateActiveFilters() {
+    const params = getCurrentFilterParams();
+    const container = document.getElementById('active-filters');
+    const textEl = document.getElementById('active-filters-text');
+    
+    if (params.toString() === '') {
+        container.classList.add('d-none');
+        return;
+    }
+    
+    const parts = [];
+    if (params.get('search')) parts.push('Search: "' + params.get('search') + '"');
+    if (params.get('txn_type')) parts.push('Type: ' + params.get('txn_type'));
+    if (params.get('sort') && params.get('sort') !== 'desc') parts.push('Sort: ' + params.get('sort'));
+    if (params.get('date_from')) parts.push('From: ' + params.get('date_from'));
+    if (params.get('date_to')) parts.push('To: ' + params.get('date_to'));
+    
+    textEl.textContent = parts.join(' • ') + ' — Print/Excel/WhatsApp will use these filters';
+    container.classList.remove('d-none');
+}
+
+// ============================================================
+// Toast helper
+// ============================================================
+function showInfoToast(message) {
+    if (typeof window.showToast === 'function') {
+        window.showToast('info', message);
+    }
+}
+
+// ============================================================
+// Initialize on page load
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+    updateActiveFilters();
+});
+</script>
+{% endblock %}

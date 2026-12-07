@@ -1,0 +1,126 @@
+<!-- templates/customer/repair_list_print.html -->
+{% load static math_filters %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>My Repairs</title>
+    <style>
+        @media print { body { font-size: 10pt; margin: 1.5cm; } .no-print { display: none !important; } }
+        body { font-family: 'Inter', Arial, sans-serif; color: #333; max-width: 1100px; margin: 0 auto; padding: 20px; background: #fff; }
+        .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+        .header h2 { margin: 5px 0; }
+        .filters-box { background: #f8f9fa; padding: 10px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 15px; font-size: 10pt; }
+        .table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+        .table th, .table td { border: 1px solid #ddd; padding: 5px 8px; }
+        .table th { background: #e9ecef; font-weight: 600; }
+        .text-end { text-align: right; }
+        .text-center { text-align: center; }
+        .fw-bold { font-weight: bold; }
+        .footer { text-align: center; border-top: 1px solid #ccc; padding-top: 10px; margin-top: 20px; font-size: 9pt; color: #6c757d; }
+        .no-print { margin-top: 20px; text-align: center; }
+        .badge { padding: 2px 6px; border-radius: 4px; font-size: 8pt; color: #fff; }
+        .badge-pending { background: #ffc107; color: #000; }
+        .badge-received { background: #6c757d; color: #fff; }
+        .badge-diagnosis { background: #0d9488; color: #000; }
+        .badge-repairing { background: #ffc107; color: #000; }
+        .badge-ready { background: #0f766e; color: #fff; }
+        .badge-delivered { background: #198754; color: #fff; }
+        .badge-cancelled { background: #dc3545; color: #fff; }
+        .btn { padding: 6px 16px; border: none; border-radius: 4px; font-size: 11pt; cursor: pointer; text-decoration: none; display: inline-block; margin: 0 4px; }
+        .btn-primary { background: #0f766e; color: #fff; }
+        .btn-secondary { background: #6c757d; color: #fff; }
+        .text-muted { color: #6c757d; }
+        .total-row th { background: #e9ecef; border-top: 2px solid #333; }
+        .invoiced-label { font-size: 7pt; color: #6c757d; display: block; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>{{ company.name|default:"My Company" }}</h2>
+        <p>Repair List – {{ customer.name }}</p>
+    </div>
+
+    <div class="filters-box">
+        <strong>Filters:</strong>
+        {% if status_filter %}<span>Status: {{ status_filter|title }}</span>{% endif %}
+        {% if search %}<span>Search: {{ search }}</span>{% endif %}
+        {% if date_from %}<span>From: {{ date_from }}</span>{% endif %}
+        {% if date_to %}<span>To: {{ date_to }}</span>{% endif %}
+        {% if not status_filter and not search and not date_from and not date_to %}<span>All Records</span>{% endif %}
+        <br><small>Generated: {% now "d M Y, h:i A" %} | Total Records: {{ total_count }}</small>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Job #</th>
+                <th>Submitted</th>
+                <th>Received</th>
+                <th>Device</th>
+                <th>Status</th>
+                <th class="text-center">Delivered</th>
+                <th class="text-end">Amount (₹)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for repair in repairs %}
+            <tr>
+                <td>{{ repair.job_number }}</td>
+                <td>
+                    {% if repair.submitted_at %}
+                        {{ repair.submitted_at|date:"d M Y" }}
+                    {% else %}
+                        {{ repair.date_in|date:"d M Y" }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if repair.received_at %}
+                        {{ repair.received_at|date:"d M Y" }}
+                    {% else %}
+                        <span class="text-muted">Pending</span>
+                    {% endif %}
+                </td>
+                <td>{{ repair.device_model }}</td>
+                <td><span class="badge badge-{{ repair.status }}">{{ repair.get_status_display }}</span></td>
+                <td class="text-center">
+                    {% if repair.delivery_date %}
+                        {{ repair.delivery_date|date:"d M Y" }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td class="text-end">
+                    ₹{{ repair.display_amount|rupee }}
+                    {% if repair.is_invoiced %}
+                        <span class="invoiced-label">Invoiced</span>
+                    {% else %}
+                        <span class="invoiced-label">Estimated</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" class="text-center">No repair jobs found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="total-row">
+                <th colspan="6" class="text-end">Total Amount (excl. cancelled)</th>
+                <th class="text-end fw-bold">₹{{ total_amount|default:0|rupee }}</th>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="footer">
+        <p>This is a computer-generated document. No signature required.</p>
+    </div>
+
+    <div class="no-print">
+        <hr>
+        <button onclick="window.print()" class="btn btn-primary">🖨️ Print / PDF</button>
+        <button onclick="window.close()" class="btn btn-secondary">❌ Close</button>
+    </div>
+</body>
+</html>

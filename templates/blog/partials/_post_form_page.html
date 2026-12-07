@@ -1,0 +1,20 @@
+{% extends "base_staff.html" %}
+{% load static %}
+
+{% block title %}{{ action }} Blog Post{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3" style="max-width: 860px;">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'blog:manage_blog' %}">Manage Blog</a></li>
+            <li class="breadcrumb-item active">{{ action }} post</li>
+        </ol>
+    </nav>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            {% include "blog/partials/_post_form.html" %}
+        </div>
+    </div>
+</div>
+{% endblock %}

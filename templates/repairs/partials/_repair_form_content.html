@@ -1,0 +1,568 @@
+<!-- templates/repairs/partials/_repair_form_content.html -->
+{% load static %}
+
+<div class="{% if is_htmx %}container-fluid{% else %}container py-4{% endif %}">
+    <div class="row justify-content-center">
+        <div class="col-{% if is_htmx %}12{% else %}xl-10{% endif %}">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-tools me-2"></i>
+                        {% if job %}Edit{% else %}New{% endif %} Repair Job
+                    </h5>
+                    {% if not is_htmx %}
+                        <a href="{% url 'accounting:repair_list' %}" class="btn btn-light btn-sm">
+                            <i class="bi bi-arrow-left"></i> Back
+                        </a>
+                    {% else %}
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    {% endif %}
+                </div>
+
+                <div class="card-body">
+                    <form method="post"
+                          action="{% if job %}{% url 'accounting:repair_update' job.pk %}{% else %}{% url 'accounting:repair_create' %}{% endif %}"
+                          hx-post="{% if job %}{% url 'accounting:repair_update' job.pk %}{% else %}{% url 'accounting:repair_create' %}{% endif %}"
+                          hx-target="{% if is_htmx %}#mainModalContent{% else %}#main-content{% endif %}"
+                          hx-swap="innerHTML"
+                          hx-push-url="false"
+                          id="repairForm"
+                          novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <!-- ===== SECTION 1: CUSTOMER & STATUS ===== -->
+                        <h6 class="text-primary border-bottom pb-2 mb-3">
+                            <i class="bi bi-person-circle"></i> Customer & Status
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label for="id_customer" class="form-label fw-semibold">Customer <span class="text-danger">*</span></label>
+                                <select name="customer" id="id_customer" class="form-select"
+                                        hx-get="{% url 'accounting:validate_repair_field' %}"
+                                        hx-trigger="change"
+                                        hx-target="#field-customer"
+                                        hx-swap="innerHTML"
+                                        hx-include="#id_customer, #id_repair_id">
+                                    <option value="">---------</option>
+                                    {% for customer in form.fields.customer.queryset %}
+                                        <option value="{{ customer.id }}" {% if form.customer.value|stringformat:"s" == customer.id|stringformat:"s" %}selected{% endif %}>
+                                            {{ customer.name }} ({{ customer.phone|default:"No phone" }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <div id="field-customer" class="invalid-feedback d-block">
+                                    {{ form.customer.errors|join:", " }}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_status" class="form-label fw-semibold">Status</label>
+                                <select name="status" id="id_status" class="form-select">
+                                    {% for value, label in form.fields.status.choices %}
+                                        <option value="{{ value }}" {% if form.status.value == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- ===== SECTION 2: TIMELINE (read-only) ===== -->
+                        {% if job %}
+                        <div class="alert alert-light border mt-3 mb-0 py-2">
+                            <small>
+                                <strong class="text-dark"><i class="bi bi-clock-history"></i> Timeline:</strong>
+                                {% if job.submitted_at %}
+                                    <span class="ms-2 text-muted">
+                                        <i class="bi bi-cloud-upload"></i> Submitted: <strong>{{ job.submitted_at|date:"d M Y, H:i" }}</strong>
+                                    </span>
+                                {% endif %}
+                                {% if job.received_at %}
+                                    <span class="ms-2 text-success">
+                                        <i class="bi bi-box-arrow-in-down"></i> Received: <strong>{{ job.received_at|date:"d M Y" }}</strong>
+                                    </span>
+                                {% else %}
+                                    <span class="ms-2 text-warning">
+                                        <i class="bi bi-hourglass-split"></i> Awaiting device
+                                    </span>
+                                {% endif %}
+                                {% if job.ready_at %}
+                                    <span class="ms-2 text-primary">
+                                        <i class="bi bi-check2-circle"></i> Ready: <strong>{{ job.ready_at|date:"d M Y" }}</strong>
+                                    </span>
+                                {% endif %}
+                                {% if job.delivered_at %}
+                                    <span class="ms-2 text-success">
+                                        <i class="bi bi-truck"></i> Delivered: <strong>{{ job.delivered_at|date:"d M Y, H:i" }}</strong>
+                                    </span>
+                                {% endif %}
+                            </small>
+                        </div>
+                        {% endif %}
+
+                        <!-- ===== SECTION 3: DEVICE DETAILS ===== -->
+                        <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                            <i class="bi bi-laptop"></i> Device Details
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="id_device_model" class="form-label fw-semibold">Device Model <span class="text-danger">*</span></label>
+                                <input type="text" name="device_model" id="id_device_model"
+                                       class="form-control"
+                                       value="{{ form.device_model.value|default:'' }}"
+                                       hx-get="{% url 'accounting:validate_repair_field' %}"
+                                       hx-trigger="blur, change"
+                                       hx-target="#field-device_model"
+                                       hx-swap="innerHTML"
+                                       hx-include="#id_device_model, #id_repair_id">
+                                <div id="field-device_model" class="invalid-feedback d-block">
+                                    {{ form.device_model.errors|join:", " }}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="id_serial_number" class="form-label fw-semibold">Serial Number</label>
+                                <input type="text" name="serial_number" id="id_serial_number"
+                                       class="form-control"
+                                       value="{{ form.serial_number.value|default:'' }}">
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-2">
+                            <div class="col-12">
+                                <label for="id_issue_description" class="form-label fw-semibold">Issue Description <span class="text-danger">*</span></label>
+                                <textarea name="issue_description" id="id_issue_description" rows="3"
+                                          class="form-control">{{ form.issue_description.value|default:'' }}</textarea>
+                                <div id="field-issue_description" class="invalid-feedback d-block">
+                                    {{ form.issue_description.errors|join:", " }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-6">
+                                <label for="id_accessories" class="form-label fw-semibold">Accessories</label>
+                                <textarea name="accessories" id="id_accessories" rows="2"
+                                          class="form-control" placeholder="e.g., Charger, Bag, Mouse">{{ form.accessories.value|default:'' }}</textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="id_device_condition" class="form-label fw-semibold">Device Condition</label>
+                                <textarea name="device_condition" id="id_device_condition" rows="2"
+                                          class="form-control" placeholder="e.g., Scratched, Battery weak">{{ form.device_condition.value|default:'' }}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- ===== SECTION 3.2: INTERNAL PARTS (OPTIONAL) ===== -->
+                        <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                            <i class="bi bi-cpu"></i> Internal Parts Inside the Device
+                            <small class="text-muted fw-normal">— optional</small>
+                        </h6>
+                        <div class="alert alert-light border small py-2">
+                            <i class="bi bi-shield-check me-1"></i>
+                            Record what is actually inside the device when it is received — including
+                            parts that are <strong>not installed</strong> (empty slots). At delivery this
+                            list proves whether any part went missing or was swapped.
+                        </div>
+
+                        <div class="mb-2 d-flex flex-wrap gap-1 align-items-center">
+                            <span class="small text-muted me-1">Quick add:</span>
+                            {% for preset in device_part_presets %}
+                            <button type="button" class="btn btn-sm btn-outline-secondary preset-device-part"
+                                    data-name="{{ preset }}">{{ preset }}</button>
+                            {% endfor %}
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0" id="devicePartsGrid">
+                                <thead class="table-light">
+                                    <tr class="small">
+                                        <th style="width:36px;">#</th>
+                                        <th style="min-width:180px;">Part / Component</th>
+                                        <th style="min-width:150px;">Serial / Marking</th>
+                                        <th style="width:80px;">Qty</th>
+                                        <th style="width:150px;">Presence</th>
+                                        <th style="min-width:150px;">Condition at Reception</th>
+                                        <th style="width:40px;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="devicePartsBody">
+                                    {% for p in device_part_rows %}
+                                    <tr class="device-part-row {% if p.remove %}d-none{% endif %}">
+                                        <td class="text-center text-muted dev-sr-cell">{{ forloop.counter }}</td>
+                                        <td>
+                                            <input type="hidden" name="device_part_id" value="{{ p.id }}">
+                                            <input type="hidden" name="device_part_remove" class="row-remove-flag"
+                                                   value="{% if p.remove %}1{% else %}0{% endif %}">
+                                            <input type="text" name="device_part_name"
+                                                   class="form-control form-control-sm dev-part-name"
+                                                   value="{{ p.name }}" placeholder="e.g. 8GB DDR4 RAM, 500GB HDD"
+                                                   autocomplete="off">
+                                        </td>
+                                        <td>
+                                            <input type="text" name="device_part_identifier"
+                                                   class="form-control form-control-sm"
+                                                   value="{{ p.identifier }}" placeholder="Serial / sticker no."
+                                                   autocomplete="off">
+                                        </td>
+                                        <td>
+                                            <input type="number" inputmode="numeric" min="0" step="1"
+                                                   name="device_part_quantity"
+                                                   class="form-control form-control-sm text-end dev-part-qty"
+                                                   value="{{ p.quantity }}" autocomplete="off">
+                                        </td>
+                                        <td>
+                                            <select name="device_part_presence"
+                                                    class="form-select form-select-sm dev-part-presence">
+                                                <option value="installed" {% if p.presence != 'not_installed' %}selected{% endif %}>Installed</option>
+                                                <option value="not_installed" {% if p.presence == 'not_installed' %}selected{% endif %}>Not Installed</option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input type="text" name="device_part_condition"
+                                                   class="form-control form-control-sm"
+                                                   value="{{ p.condition }}" placeholder="e.g. working, burnt"
+                                                   autocomplete="off">
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-sm btn-link text-danger p-0 del-device-part"
+                                                    title="Remove line"><i class="bi bi-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="addDevicePartRow">
+                                <i class="bi bi-plus-lg me-1"></i>Add Part Line
+                            </button>
+                            <small class="text-muted">Leave unused lines blank — only filled rows are saved.</small>
+                        </div>
+
+                        <script>
+                            (function () {
+                                'use strict';
+                                const body = document.getElementById('devicePartsBody');
+                                if (!body) return;
+                                const DEFAULT_QTY = 1;
+
+                                function rowHtml() {
+                                    return (
+                                        '<td class="text-center text-muted dev-sr-cell"></td>' +
+                                        '<td><input type="hidden" name="device_part_id" value="">' +
+                                        '<input type="hidden" name="device_part_remove" class="row-remove-flag" value="0">' +
+                                        '<input type="text" name="device_part_name" class="form-control form-control-sm dev-part-name" ' +
+                                        'placeholder="e.g. 8GB DDR4 RAM, 500GB HDD" autocomplete="off"></td>' +
+                                        '<td><input type="text" name="device_part_identifier" class="form-control form-control-sm" ' +
+                                        'placeholder="Serial / sticker no." autocomplete="off"></td>' +
+                                        '<td><input type="number" inputmode="numeric" min="0" step="1" name="device_part_quantity" ' +
+                                        'class="form-control form-control-sm text-end dev-part-qty" value="' + DEFAULT_QTY + '" autocomplete="off"></td>' +
+                                        '<td><select name="device_part_presence" class="form-select form-select-sm dev-part-presence">' +
+                                        '<option value="installed" selected>Installed</option>' +
+                                        '<option value="not_installed">Not Installed</option></select></td>' +
+                                        '<td><input type="text" name="device_part_condition" class="form-control form-control-sm" ' +
+                                        'placeholder="e.g. working, burnt" autocomplete="off"></td>' +
+                                        '<td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0 del-device-part" ' +
+                                        'title="Remove line"><i class="bi bi-trash"></i></button></td>'
+                                    );
+                                }
+
+                                function syncRow(tr) {
+                                    const presence = tr.querySelector('.dev-part-presence');
+                                    const qty = tr.querySelector('.dev-part-qty');
+                                    if (!presence || !qty) return;
+                                    if (presence.value === 'not_installed') {
+                                        qty.value = 0;
+                                        qty.readOnly = true;
+                                        qty.classList.add('bg-light');
+                                    } else {
+                                        qty.readOnly = false;
+                                        qty.classList.remove('bg-light');
+                                        const n = parseInt(qty.value, 10);
+                                        if (!n || n < 1) qty.value = DEFAULT_QTY;
+                                    }
+                                }
+
+                                function visibleRows() {
+                                    return Array.from(body.querySelectorAll('tr.device-part-row'))
+                                        .filter(function (tr) { return !tr.classList.contains('d-none'); });
+                                }
+
+                                function renumber() {
+                                    visibleRows().forEach(function (tr, i) {
+                                        const cell = tr.querySelector('.dev-sr-cell');
+                                        if (cell) cell.textContent = i + 1;
+                                    });
+                                }
+
+                                function addRow(name) {
+                                    const tr = document.createElement('tr');
+                                    tr.className = 'device-part-row';
+                                    tr.innerHTML = rowHtml();
+                                    body.appendChild(tr);
+                                    if (name) tr.querySelector('.dev-part-name').value = name;
+                                    syncRow(tr);
+                                    renumber();
+                                    return tr;
+                                }
+
+                                body.addEventListener('change', function (e) {
+                                    if (e.target.matches('.dev-part-presence')) {
+                                        syncRow(e.target.closest('tr'));
+                                    }
+                                });
+
+                                body.addEventListener('click', function (e) {
+                                    const btn = e.target.closest('.del-device-part');
+                                    if (!btn) return;
+                                    const tr = btn.closest('tr');
+                                    const flag = tr.querySelector('.row-remove-flag');
+                                    if (flag) flag.value = '1';
+                                    tr.classList.add('d-none');
+                                    if (!visibleRows().length) addRow('');
+                                    renumber();
+                                });
+
+                                const addBtn = document.getElementById('addDevicePartRow');
+                                if (addBtn) {
+                                    addBtn.addEventListener('click', function () {
+                                        const tr = addRow('');
+                                        tr.querySelector('.dev-part-name').focus();
+                                    });
+                                }
+
+                                document.querySelectorAll('.preset-device-part').forEach(function (btn) {
+                                    btn.addEventListener('click', function () {
+                                        const name = btn.getAttribute('data-name');
+                                        let target = visibleRows().find(function (tr) {
+                                            const input = tr.querySelector('.dev-part-name');
+                                            return input && !input.value.trim();
+                                        });
+                                        if (!target) target = addRow('');
+                                        const input = target.querySelector('.dev-part-name');
+                                        input.value = name;
+                                        input.focus();
+                                    });
+                                });
+
+                                body.querySelectorAll('tr.device-part-row').forEach(syncRow);
+                                renumber();
+                            })();
+                        </script>
+
+                        <!-- ===== SECTION 3.5: WHERE THE REPAIR HAPPENS ===== -->
+                        <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                            <i class="bi bi-geo-alt"></i> Where the Repair Happens
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="id_service_mode" class="form-label fw-semibold">Repair Location</label>
+                                <select name="service_mode" id="id_service_mode" class="form-select">
+                                    <option value="shop" {% if form.service_mode.value != 'site' %}selected{% endif %}>
+                                        At Shop (device brought here)</option>
+                                    <option value="site" {% if form.service_mode.value == 'site' %}selected{% endif %}>
+                                        At Customer Location (on-site repair)</option>
+                                </select>
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Use "At Customer Location" when the engineer repairs at the customer's
+                                    home/office, or when a remote company books service at a local site.
+                                    Billing still goes to the selected Customer above.
+                                </small>
+                            </div>
+                        </div>
+                        <div id="onsite-fields" class="row g-3 mt-2 d-none">
+                            <div class="col-12">
+                                <label for="id_service_location" class="form-label fw-semibold">Work Location (address) <span class="text-danger">*</span></label>
+                                <textarea name="service_location" id="id_service_location" rows="2"
+                                          class="form-control"
+                                          placeholder="Full address where the work will be done">{{ form.service_location.value|default:'' }}</textarea>
+                                <div class="invalid-feedback d-block">{{ form.service_location.errors|join:", " }}</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_site_contact_name" class="form-label fw-semibold">Site Contact Person <span class="text-danger">*</span></label>
+                                <input type="text" name="site_contact_name" id="id_site_contact_name"
+                                       class="form-control"
+                                       value="{{ form.site_contact_name.value|default:'' }}"
+                                       placeholder="Who to call on reaching the site">
+                                <div class="invalid-feedback d-block">{{ form.site_contact_name.errors|join:", " }}</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_site_contact_phone" class="form-label fw-semibold">Site Contact Phone</label>
+                                <input type="text" name="site_contact_phone" id="id_site_contact_phone"
+                                       class="form-control"
+                                       value="{{ form.site_contact_phone.value|default:'' }}"
+                                       placeholder="10-digit number">
+                                <div class="invalid-feedback d-block">{{ form.site_contact_phone.errors|join:", " }}</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_site_contact_designation" class="form-label fw-semibold">Site Contact Designation</label>
+                                <input type="text" name="site_contact_designation" id="id_site_contact_designation"
+                                       class="form-control"
+                                       value="{{ form.site_contact_designation.value|default:'' }}"
+                                       placeholder="e.g., Manager, Receptionist">
+                            </div>
+                        </div>
+                        <script>
+                            (function () {
+                                const mode = document.getElementById('id_service_mode');
+                                const panel = document.getElementById('onsite-fields');
+                                if (!mode || !panel) return;
+                                const sync = () => panel.classList.toggle('d-none', mode.value !== 'site');
+                                mode.addEventListener('change', sync);
+                                sync();
+                            })();
+                        </script>
+
+                        <!-- ===== SECTION 4: RECEPTION ===== -->
+                        <h6 class="text-success border-bottom pb-2 mb-3 mt-4">
+                            <i class="bi bi-box-arrow-in-down"></i> Reception
+                            <small class="text-muted fw-normal">— When device arrived at shop (or on-site work started)</small>
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="id_received_at" class="form-label fw-semibold">Received Date</label>
+                                <input type="date" name="received_at" id="id_received_at"
+                                       class="form-control"
+                                       value="{{ form.received_at.value|default:''|date:'Y-m-d' }}">
+                                <small class="text-muted">Leave blank if device not yet received</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_received_by" class="form-label fw-semibold">Received By</label>
+                                <input type="text" name="received_by" id="id_received_by"
+                                       class="form-control"
+                                       value="{{ form.received_by.value|default:'' }}"
+                                       placeholder="Staff name">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_ready_at" class="form-label fw-semibold">Ready Date</label>
+                                <input type="date" name="ready_at" id="id_ready_at"
+                                       class="form-control"
+                                       value="{{ form.ready_at.value|default:''|date:'Y-m-d' }}">
+                                <small class="text-muted">When repair completed</small>
+                            </div>
+                        </div>
+                        <div class="row g-3 mt-2">
+                            <div class="col-12">
+                                <label for="id_received_remarks" class="form-label fw-semibold">Reception Remarks</label>
+                                <textarea name="received_remarks" id="id_received_remarks" rows="2"
+                                          class="form-control"
+                                          placeholder="Device condition noted at reception">{{ form.received_remarks.value|default:'' }}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- ===== SECTION 5: DIAGNOSIS ===== -->
+                        <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                            <i class="bi bi-clipboard-check"></i> Diagnosis & Action
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="id_diagnosis_report" class="form-label fw-semibold">Diagnosis Report</label>
+                                <textarea name="diagnosis_report" id="id_diagnosis_report" rows="3"
+                                          class="form-control" placeholder="What was found faulty...">{{ form.diagnosis_report.value|default:'' }}</textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="id_action_taken" class="form-label fw-semibold">Action Taken</label>
+                                <textarea name="action_taken" id="id_action_taken" rows="3"
+                                          class="form-control" placeholder="What was repaired/replaced...">{{ form.action_taken.value|default:'' }}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- ===== SECTION 6: FINANCIALS ===== -->
+                        <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                            <i class="bi bi-currency-rupee"></i> Financials
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label for="id_estimated_cost" class="form-label fw-semibold">Estimated Cost (₹)</label>
+                                <input type="number" name="estimated_cost" id="id_estimated_cost" step="0.01"
+                                       class="form-control" value="{{ form.estimated_cost.value|default:'' }}">
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Parts and services are added separately from the repair detail page after saving.
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- ===== SECTION 7: DELIVERY ===== -->
+                        <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                            <i class="bi bi-truck"></i> Delivery Details
+                            <small class="text-muted fw-normal">— Fill when handing over to customer</small>
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="id_delivered_by" class="form-label fw-semibold">Delivered By</label>
+                                <input type="text" name="delivered_by" id="id_delivered_by"
+                                    class="form-control"
+                                    value="{{ form.delivered_by.value|default:'' }}"
+                                    placeholder="Staff name">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_delivery_date" class="form-label fw-semibold">Delivery Date</label>
+                                <input type="date" name="delivery_date" id="id_delivery_date"
+                                    class="form-control"
+                                    value="{{ form.delivery_date.value|default:''|date:'Y-m-d' }}">
+                                <small class="text-muted">Actual handover date</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_delivered_to_name" class="form-label fw-semibold">Recipient Name</label>
+                                <input type="text" name="delivered_to_name" id="id_delivered_to_name"
+                                    class="form-control"
+                                    value="{{ form.delivered_to_name.value|default:'' }}"
+                                    placeholder="e.g., Rajesh (Driver)">
+                            </div>
+                        </div>
+                        <div class="row g-3 mt-2">
+                            <div class="col-md-4">
+                                <label for="id_delivered_to_phone" class="form-label fw-semibold">Recipient Phone</label>
+                                <input type="text" name="delivered_to_phone" id="id_delivered_to_phone"
+                                    class="form-control"
+                                    value="{{ form.delivered_to_phone.value|default:'' }}"
+                                    placeholder="10-digit number">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_delivered_to_designation" class="form-label fw-semibold">Designation</label>
+                                <input type="text" name="delivered_to_designation" id="id_delivered_to_designation"
+                                    class="form-control"
+                                    value="{{ form.delivered_to_designation.value|default:'' }}"
+                                    placeholder="e.g., Driver, Staff">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="id_delivery_remarks" class="form-label fw-semibold">Delivery Remarks</label>
+                                <input type="text" name="delivery_remarks" id="id_delivery_remarks"
+                                    class="form-control"
+                                    value="{{ form.delivery_remarks.value|default:'' }}"
+                                    placeholder="Any note">
+                            </div>
+                        </div>
+
+                        <!-- ===== SECTION 8: NOTES ===== -->
+                        <div class="row g-3 mt-4">
+                            <div class="col-12">
+                                <label for="id_notes" class="form-label fw-semibold">Internal Notes</label>
+                                <textarea name="notes" id="id_notes" rows="2"
+                                          class="form-control" placeholder="Only visible to staff">{{ form.notes.value|default:'' }}</textarea>
+                            </div>
+                        </div>
+
+                        <input type="hidden" name="repair_id" id="id_repair_id" value="{{ job.pk|default:'' }}">
+
+                        <div class="mt-4 d-flex justify-content-end gap-2">
+                            {% if is_htmx %}
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            {% else %}
+                                <a href="{% url 'accounting:repair_list' %}" class="btn btn-secondary">Cancel</a>
+                            {% endif %}
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i>
+                                {% if job %}Update Repair{% else %}Create Repair{% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

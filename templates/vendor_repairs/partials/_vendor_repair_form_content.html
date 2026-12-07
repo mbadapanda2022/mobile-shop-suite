@@ -1,0 +1,686 @@
+{% load static %}
+
+{% if is_htmx %}
+<div class="modal-header bg-primary text-white">
+    <h5 class="modal-title">
+        <i class="bi bi-box-arrow-up-right me-2"></i>
+        {% if job %}Edit {{ job.job_number }}{% else %}New Vendor Repair Job{% endif %}
+    </h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+</div>
+{% endif %}
+
+<div class="{% if is_htmx %}modal-body{% else %}container py-4{% endif %}">
+    {% if not is_htmx %}
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-box-arrow-up-right me-2"></i>
+                {% if job %}Edit {{ job.job_number }}{% else %}New Vendor Repair Job{% endif %}
+            </h5>
+            <a href="{% url 'accounting:vendor_repair_list' %}" class="btn btn-light btn-sm">
+                <i class="bi bi-arrow-left"></i> Back
+            </a>
+        </div>
+        <div class="card-body">
+    {% endif %}
+
+            <form method="post"
+                  action="{% if job %}{% url 'accounting:vendor_repair_update' job.pk %}{% else %}{% url 'accounting:vendor_repair_create' %}{% endif %}"
+                  hx-post="{% if job %}{% url 'accounting:vendor_repair_update' job.pk %}{% else %}{% url 'accounting:vendor_repair_create' %}{% endif %}"
+                  hx-target="{% if is_htmx %}#mainModalContent{% else %}#main-content{% endif %}"
+                  hx-swap="innerHTML"
+                  hx-push-url="false"
+                  id="vendorRepairForm"
+                  novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2">
+                        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Parties & purpose -->
+                <h6 class="text-primary border-bottom pb-2 mb-3">
+                    <i class="bi bi-people"></i> Customer, Vendor &amp; Purpose
+                </h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="id_customer" class="form-label fw-semibold">Customer <span class="text-danger">*</span></label>
+                        <select name="customer" id="id_customer" class="form-select" required>
+                            <option value="">— Select Customer —</option>
+                            {% for customer in form.fields.customer.queryset %}
+                                <option value="{{ customer.id }}"
+                                        {% if form.customer.value|stringformat:"s" == customer.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ customer.name }}{% if customer.phone %} ({{ customer.phone }}){% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div id="field-customer" class="invalid-feedback d-block">{{ form.customer.errors|join:", " }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="id_vendor" class="form-label fw-semibold">Vendor / Service Center <span class="text-danger">*</span></label>
+                        <select name="vendor" id="id_vendor" class="form-select" required>
+                            <option value="">— Select Vendor —</option>
+                            {% for vendor in form.fields.vendor.queryset %}
+                                <option value="{{ vendor.id }}"
+                                        {% if form.vendor.value|stringformat:"s" == vendor.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ vendor.name }}{% if vendor.company_name %} — {{ vendor.company_name }}{% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div id="field-vendor" class="invalid-feedback d-block">{{ form.vendor.errors|join:", " }}</div>
+                        <small class="text-muted">
+                            <a href="{% url 'accounting:contact_create' %}" target="_blank" class="text-decoration-none">
+                                <i class="bi bi-plus-circle"></i> Add a vendor contact
+                            </a>
+                        </small>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-2">
+                    <div class="col-md-4">
+                        <label for="id_purpose" class="form-label fw-semibold">Purpose of Sending <span class="text-danger">*</span></label>
+                        <select name="purpose" id="id_purpose" class="form-select">
+                            {% for value, label in form.fields.purpose.choices %}
+                                <option value="{{ value }}" {% if form.purpose.value == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="invalid-feedback d-block">{{ form.purpose.errors|join:", " }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="id_status" class="form-label fw-semibold">Status</label>
+                        <select name="status" id="id_status" class="form-select">
+                            {% for value, label in form.fields.status.choices %}
+                                <option value="{{ value }}" {% if form.status.value == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="invalid-feedback d-block">{{ form.status.errors|join:", " }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="id_vendor_reference" class="form-label fw-semibold">Vendor Job / Reference No.</label>
+                        <input type="text" name="vendor_reference" id="id_vendor_reference"
+                               class="form-control" value="{{ form.vendor_reference.value|default:'' }}"
+                               placeholder="Vendor's own ticket number">
+                    </div>
+                </div>
+
+                <!-- Warranty panel -->
+                <div id="warranty-fields" class="border rounded-3 bg-light p-3 mt-3 d-none">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-shield-check text-warning fs-5"></i>
+                        <strong>Warranty Claim Details</strong>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="id_warranty_claim_number" class="form-label fw-semibold">Claim / Ticket No.</label>
+                            <input type="text" name="warranty_claim_number" id="id_warranty_claim_number"
+                                   class="form-control" value="{{ form.warranty_claim_number.value|default:'' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="id_warranty_claim_status" class="form-label fw-semibold">Claim Status</label>
+                            <select name="warranty_claim_status" id="id_warranty_claim_status" class="form-select">
+                                {% for value, label in form.fields.warranty_claim_status.choices %}
+                                    <option value="{{ value }}" {% if form.warranty_claim_status.value == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="id_warranty_document_ref" class="form-label fw-semibold">Bill / Warranty Card Ref.</label>
+                            <input type="text" name="warranty_document_ref" id="id_warranty_document_ref"
+                                   class="form-control" value="{{ form.warranty_document_ref.value|default:'' }}"
+                                   placeholder="Original bill no. or card no.">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="id_purchase_date" class="form-label fw-semibold">Original Purchase Date</label>
+                            <input type="date" name="purchase_date" id="id_purchase_date"
+                                   class="form-control" value="{{ form.purchase_date.value|default:''|date:'Y-m-d' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="id_warranty_expiry_date" class="form-label fw-semibold">Warranty Expiry Date</label>
+                            <input type="date" name="warranty_expiry_date" id="id_warranty_expiry_date"
+                                   class="form-control" value="{{ form.warranty_expiry_date.value|default:''|date:'Y-m-d' }}">
+                            <div class="invalid-feedback d-block">{{ form.warranty_expiry_date.errors|join:", " }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-2">
+                    <div class="col-md-6">
+                        <label for="id_vendor_contact_person" class="form-label fw-semibold">Vendor Contact Person</label>
+                        <input type="text" name="vendor_contact_person" id="id_vendor_contact_person"
+                               class="form-control" value="{{ form.vendor_contact_person.value|default:'' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="id_vendor_phone" class="form-label fw-semibold">Vendor Phone</label>
+                        <input type="text" name="vendor_phone" id="id_vendor_phone"
+                               class="form-control" value="{{ form.vendor_phone.value|default:'' }}">
+                    </div>
+                </div>
+
+                <!-- Device -->
+                <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                    <i class="bi bi-laptop"></i> Device Details
+                </h6>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="id_device_model" class="form-label fw-semibold">Device Model <span class="text-danger">*</span></label>
+                        <input type="text" name="device_model" id="id_device_model" class="form-control"
+                               value="{{ form.device_model.value|default:'' }}" required
+                               placeholder="e.g. HP Pavilion 15, Dell Inspiron 3501">
+                        <div id="field-device_model" class="invalid-feedback d-block">{{ form.device_model.errors|join:", " }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="id_serial_number" class="form-label fw-semibold">Serial Number</label>
+                        <input type="text" name="serial_number" id="id_serial_number" class="form-control"
+                               value="{{ form.serial_number.value|default:'' }}">
+                    </div>
+                    <div class="col-12">
+                        <label for="id_issue_description" class="form-label fw-semibold">Issue Description <span class="text-danger">*</span></label>
+                        <textarea name="issue_description" id="id_issue_description" rows="3"
+                                  class="form-control" required>{{ form.issue_description.value|default:'' }}</textarea>
+                        <div id="field-issue_description" class="invalid-feedback d-block">{{ form.issue_description.errors|join:", " }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="id_accessories" class="form-label fw-semibold">Accessories Sent (external)</label>
+                        <textarea name="accessories" id="id_accessories" rows="2" class="form-control"
+                                  placeholder="e.g. Charger, bag, external HDD">{{ form.accessories.value|default:'' }}</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="id_device_condition" class="form-label fw-semibold">Device Condition at Dispatch</label>
+                        <textarea name="device_condition" id="id_device_condition" rows="2" class="form-control"
+                                  placeholder="e.g. Screen cracked, battery removed">{{ form.device_condition.value|default:'' }}</textarea>
+                    </div>
+                </div>
+
+                <!-- Internal parts inventory -->
+                <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                    <i class="bi bi-cpu"></i> Internal Parts Inventory
+                    <small class="text-muted fw-normal">— record what is inside the device before dispatch</small>
+                </h6>
+                <div class="alert alert-light border small py-2">
+                    <i class="bi bi-shield-check me-1"></i>
+                    Every line below is checked again when the device comes back. Record parts that are
+                    <strong>not installed</strong> (empty slot) too — this protects you if the vendor
+                    removes or swaps components.
+                </div>
+
+                <div class="mb-2 d-flex flex-wrap gap-1 align-items-center">
+                    <span class="small text-muted me-1">Quick add:</span>
+                    {% for preset in part_presets %}
+                    <button type="button" class="btn btn-sm btn-outline-secondary preset-part"
+                            data-name="{{ preset }}">{{ preset }}</button>
+                    {% endfor %}
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" id="partsGrid">
+                        <thead class="table-light">
+                            <tr class="small">
+                                <th style="width:36px;">#</th>
+                                <th style="min-width:180px;">Part / Component</th>
+                                <th style="min-width:150px;">Serial / Marking</th>
+                                <th style="width:80px;">Qty</th>
+                                <th style="width:150px;">Presence</th>
+                                <th style="min-width:150px;">Condition when sent</th>
+                                <th style="width:40px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="partsBody">
+                            {% for p in form_parts %}
+                            <tr class="part-row {% if p.remove %}d-none{% endif %}">
+                                <td class="text-center text-muted sr-cell">{{ forloop.counter }}</td>
+                                <td>
+                                    <input type="hidden" name="part_id" value="{{ p.id }}">
+                                    <input type="hidden" name="part_remove" class="row-remove-flag"
+                                           value="{% if p.remove %}1{% else %}0{% endif %}">
+                                    <input type="text" name="part_name" class="form-control form-control-sm part-name"
+                                           value="{{ p.name }}" placeholder="e.g. 8GB DDR4 RAM, 500GB HDD" autocomplete="off">
+                                </td>
+                                <td>
+                                    <input type="text" name="part_identifier" class="form-control form-control-sm"
+                                           value="{{ p.identifier }}" placeholder="Serial / sticker no." autocomplete="off">
+                                </td>
+                                <td>
+                                    <input type="number" inputmode="numeric" min="0" step="1"
+                                           name="part_quantity" class="form-control form-control-sm text-end part-qty"
+                                           value="{{ p.quantity }}" autocomplete="off">
+                                </td>
+                                <td>
+                                    <select name="part_presence" class="form-select form-select-sm part-presence">
+                                        <option value="installed" {% if p.presence != 'not_installed' %}selected{% endif %}>Installed</option>
+                                        <option value="not_installed" {% if p.presence == 'not_installed' %}selected{% endif %}>Not Installed</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="text" name="part_condition" class="form-control form-control-sm"
+                                           value="{{ p.condition }}" placeholder="e.g. working, burnt" autocomplete="off">
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-link text-danger p-0 del-part"
+                                            title="Remove line"><i class="bi bi-trash"></i></button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addPartRow">
+                        <i class="bi bi-plus-lg me-1"></i>Add Part Line
+                    </button>
+                    <small class="text-muted">Leave unused lines blank — only filled rows are saved.</small>
+                </div>
+                <div id="field-parts" class="invalid-feedback d-block"></div>
+
+                {% if verified_parts %}
+                <div class="mt-2 small">
+                    <span class="text-muted me-1">Locked (already verified):</span>
+                    {% for part in verified_parts %}
+                    <span class="badge bg-light text-dark border me-1">
+                        {{ part.name }}{% if part.presence == 'not_installed' %} (not installed){% endif %}
+                        — {{ part.get_verification_status_display }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Dispatch -->
+                <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                    <i class="bi bi-truck"></i> Dispatch Details
+                </h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="id_outbound_date" class="form-label fw-semibold">Date Sent <span class="text-danger">*</span></label>
+                        <input type="date" name="outbound_date" id="id_outbound_date" class="form-control"
+                               value="{{ form.outbound_date.value|default:''|date:'Y-m-d' }}" required>
+                        <div id="field-outbound_date" class="invalid-feedback d-block">{{ form.outbound_date.errors|join:", " }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="id_expected_return_date" class="form-label fw-semibold">Expected Return</label>
+                        <input type="date" name="expected_return_date" id="id_expected_return_date" class="form-control"
+                               value="{{ form.expected_return_date.value|default:''|date:'Y-m-d' }}">
+                        <div class="invalid-feedback d-block">{{ form.expected_return_date.errors|join:", " }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="id_dispatched_by" class="form-label fw-semibold">Sent By</label>
+                        <input type="text" name="dispatched_by" id="id_dispatched_by" class="form-control"
+                               value="{{ form.dispatched_by.value|default:'' }}" placeholder="Staff name">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="id_courier_name" class="form-label fw-semibold">Courier / Transport</label>
+                        <input type="text" name="courier_name" id="id_courier_name" class="form-control"
+                               value="{{ form.courier_name.value|default:'' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="id_tracking_number" class="form-label fw-semibold">Tracking Number</label>
+                        <input type="text" name="tracking_number" id="id_tracking_number" class="form-control"
+                               value="{{ form.tracking_number.value|default:'' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="id_dispatch_notes" class="form-label fw-semibold">Dispatch Notes</label>
+                        <input type="text" name="dispatch_notes" id="id_dispatch_notes" class="form-control"
+                               value="{{ form.dispatch_notes.value|default:'' }}">
+                    </div>
+                </div>
+
+                <!-- Return -->
+                <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                    <i class="bi bi-box-arrow-in-down"></i> Return Details
+                    <small class="text-muted fw-normal">— fill when the device comes back</small>
+                </h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="id_received_back_at" class="form-label fw-semibold">Date Returned</label>
+                        <input type="date" name="received_back_at" id="id_received_back_at" class="form-control"
+                               value="{{ form.received_back_at.value|default:''|date:'Y-m-d' }}">
+                        <div class="invalid-feedback d-block">{{ form.received_back_at.errors|join:", " }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="id_received_by" class="form-label fw-semibold">Received By</label>
+                        <input type="text" name="received_by" id="id_received_by" class="form-control"
+                               value="{{ form.received_by.value|default:'' }}" placeholder="Staff name">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="id_return_condition" class="form-label fw-semibold">Return Condition</label>
+                        <input type="text" name="return_condition" id="id_return_condition" class="form-control"
+                               value="{{ form.return_condition.value|default:'' }}">
+                    </div>
+                </div>
+
+                <!-- Amounts -->
+                <h6 class="text-primary border-bottom pb-2 mb-3 mt-4">
+                    <i class="bi bi-currency-rupee"></i> Vendor Amounts
+                </h6>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="id_estimate_amount" class="form-label fw-semibold">Estimate (₹)</label>
+                        <input type="number" step="0.01" min="0" name="estimate_amount" id="id_estimate_amount"
+                               class="form-control" value="{{ form.estimate_amount.value|default:'' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="id_final_amount" class="form-label fw-semibold">Final Amount (₹)</label>
+                        <input type="number" step="0.01" min="0" name="final_amount" id="id_final_amount"
+                               class="form-control" value="{{ form.final_amount.value|default:'' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="id_vendor_invoice_number" class="form-label fw-semibold">Vendor Invoice No.</label>
+                        <input type="text" name="vendor_invoice_number" id="id_vendor_invoice_number"
+                               class="form-control" value="{{ form.vendor_invoice_number.value|default:'' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="id_vendor_invoice_date" class="form-label fw-semibold">Vendor Invoice Date</label>
+                        <input type="date" name="vendor_invoice_date" id="id_vendor_invoice_date"
+                               class="form-control" value="{{ form.vendor_invoice_date.value|default:''|date:'Y-m-d' }}">
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div class="row g-3 mt-4">
+                    <div class="col-md-6">
+                        <label for="id_verification_notes" class="form-label fw-semibold">Verification Notes</label>
+                        <textarea name="verification_notes" id="id_verification_notes" rows="2"
+                                  class="form-control">{{ form.verification_notes.value|default:'' }}</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="id_notes" class="form-label fw-semibold">Internal Notes</label>
+                        <textarea name="notes" id="id_notes" rows="2"
+                                  class="form-control">{{ form.notes.value|default:'' }}</textarea>
+                    </div>
+                </div>
+
+                {% if is_htmx %}
+                <div class="modal-footer px-0 pb-0 mt-4">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="vendor-repair-submit">
+                        <span id="vendor-repair-spinner"
+                              class="spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+                        <i class="bi bi-check-circle"></i>
+                        {% if job %}Update Job{% else %}Create Job{% endif %}
+                    </button>
+                </div>
+                {% else %}
+                <div class="mt-4 d-flex justify-content-end gap-2">
+                    <a href="{% url 'accounting:vendor_repair_list' %}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary" id="vendor-repair-submit">
+                        <span id="vendor-repair-spinner"
+                              class="spinner-border spinner-border-sm me-1 d-none" role="status"></span>
+                        <i class="bi bi-check-circle"></i>
+                        {% if job %}Update Job{% else %}Create Job{% endif %}
+                    </button>
+                </div>
+                {% endif %}
+            </form>
+
+    {% if not is_htmx %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    (function () {
+        'use strict';
+        const purpose = document.getElementById('id_purpose');
+        const panel = document.getElementById('warranty-fields');
+        if (!purpose || !panel) return;
+        const sync = function () {
+            panel.classList.toggle('d-none', purpose.value !== 'warranty');
+        };
+        purpose.addEventListener('change', sync);
+        sync();
+    })();
+</script>
+
+<script>
+    (function () {
+        'use strict';
+        const body = document.getElementById('partsBody');
+        if (!body) return;
+        const DEFAULT_QTY = 1;
+
+        function rowHtml() {
+            return (
+                '<td class="text-center text-muted sr-cell"></td>' +
+                '<td><input type="hidden" name="part_id" value="">' +
+                '<input type="hidden" name="part_remove" class="row-remove-flag" value="0">' +
+                '<input type="text" name="part_name" class="form-control form-control-sm part-name" ' +
+                'placeholder="e.g. 8GB DDR4 RAM, 500GB HDD" autocomplete="off"></td>' +
+                '<td><input type="text" name="part_identifier" class="form-control form-control-sm" ' +
+                'placeholder="Serial / sticker no." autocomplete="off"></td>' +
+                '<td><input type="number" inputmode="numeric" min="0" step="1" name="part_quantity" ' +
+                'class="form-control form-control-sm text-end part-qty" value="' + DEFAULT_QTY + '" autocomplete="off"></td>' +
+                '<td><select name="part_presence" class="form-select form-select-sm part-presence">' +
+                '<option value="installed" selected>Installed</option>' +
+                '<option value="not_installed">Not Installed</option></select></td>' +
+                '<td><input type="text" name="part_condition" class="form-control form-control-sm" ' +
+                'placeholder="e.g. working, burnt" autocomplete="off"></td>' +
+                '<td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0 del-part" ' +
+                'title="Remove line"><i class="bi bi-trash"></i></button></td>'
+            );
+        }
+
+        function syncRow(tr) {
+            const presence = tr.querySelector('.part-presence');
+            const qty = tr.querySelector('.part-qty');
+            if (!presence || !qty) return;
+            if (presence.value === 'not_installed') {
+                qty.value = 0;
+                qty.readOnly = true;
+                qty.classList.add('bg-light');
+            } else {
+                qty.readOnly = false;
+                qty.classList.remove('bg-light');
+                const n = parseInt(qty.value, 10);
+                if (!n || n < 1) qty.value = DEFAULT_QTY;
+            }
+        }
+
+        function visibleRows() {
+            return Array.from(body.querySelectorAll('tr.part-row'))
+                .filter(function (tr) { return !tr.classList.contains('d-none'); });
+        }
+
+        function renumber() {
+            visibleRows().forEach(function (tr, i) {
+                const cell = tr.querySelector('.sr-cell');
+                if (cell) cell.textContent = i + 1;
+            });
+        }
+
+        function addRow(name) {
+            const tr = document.createElement('tr');
+            tr.className = 'part-row';
+            tr.innerHTML = rowHtml();
+            body.appendChild(tr);
+            if (name) tr.querySelector('.part-name').value = name;
+            syncRow(tr);
+            renumber();
+            return tr;
+        }
+
+        body.addEventListener('change', function (e) {
+            if (e.target.matches('.part-presence')) {
+                syncRow(e.target.closest('tr'));
+            }
+        });
+
+        body.addEventListener('click', function (e) {
+            const btn = e.target.closest('.del-part');
+            if (!btn) return;
+            const tr = btn.closest('tr');
+            const flag = tr.querySelector('.row-remove-flag');
+            if (flag) flag.value = '1';
+            tr.classList.add('d-none');
+            if (!visibleRows().length) addRow('');
+            renumber();
+        });
+
+        document.getElementById('addPartRow').addEventListener('click', function () {
+            const tr = addRow('');
+            tr.querySelector('.part-name').focus();
+        });
+
+        document.querySelectorAll('.preset-part').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const name = btn.getAttribute('data-name');
+                let target = visibleRows().find(function (tr) {
+                    const input = tr.querySelector('.part-name');
+                    return input && !input.value.trim();
+                });
+                if (!target) target = addRow('');
+                const input = target.querySelector('.part-name');
+                input.value = name;
+                input.focus();
+            });
+        });
+
+        body.querySelectorAll('tr.part-row').forEach(syncRow);
+        renumber();
+    })();
+</script>
+
+<script>
+(function () {
+    'use strict';
+
+    var form = document.getElementById('vendorRepairForm');
+    if (!form || form.dataset.liveBound === '1') return;
+    form.dataset.liveBound = '1';
+
+    var submitBtn = document.getElementById('vendor-repair-submit');
+    var spinner = document.getElementById('vendor-repair-spinner');
+
+    function setError(field, message) {
+        var box = document.getElementById('field-' + field);
+        if (box) {
+            box.textContent = message || '';
+            box.classList.toggle('d-block', !!message);
+        }
+        var input = document.getElementById('id_' + field);
+        if (input) input.classList.toggle('is-invalid', !!message);
+    }
+
+    function requireSelect(id, field, message) {
+        var el = document.getElementById(id);
+        var bad = !el || !el.value;
+        setError(field, bad ? message : '');
+        return !bad;
+    }
+
+    function requireText(id, field, message) {
+        var el = document.getElementById(id);
+        var bad = !el || !el.value.trim();
+        setError(field, bad ? message : '');
+        return !bad;
+    }
+
+    function validateParts() {
+        var problem = '';
+        var rows = document.querySelectorAll(
+            '#partsBody tr.part-row:not(.d-none)');
+        Array.prototype.forEach.call(rows, function (tr, i) {
+            var name = tr.querySelector('.part-name');
+            var qty = tr.querySelector('.part-qty');
+            var presence = tr.querySelector('.part-presence');
+            if (!name || !name.value.trim()) return;
+            if (presence && presence.value === 'not_installed') return;
+            var n = parseInt(qty ? qty.value : '', 10);
+            if (!n || n < 1) {
+                problem = 'Line ' + (i + 1) + ' (' + name.value.trim() +
+                    '): quantity must be at least 1.';
+            }
+        });
+        setError('parts', problem);
+        return !problem;
+    }
+
+    function validateAll(reportToast) {
+        var ok = requireSelect('id_customer', 'customer',
+            'Select the customer whose device this is.');
+        ok = requireSelect('id_vendor', 'vendor',
+            'Select the vendor / service center.') && ok;
+        ok = requireText('id_device_model', 'device_model',
+            'Enter the device model.') && ok;
+        ok = requireText('id_issue_description', 'issue_description',
+            'Describe the issue briefly.') && ok;
+        ok = requireText('id_outbound_date', 'outbound_date',
+            'Pick the date the device was sent.') && ok;
+        ok = validateParts() && ok;
+        if (!ok && reportToast && window.showToast) {
+            window.showToast('danger',
+                'Vendor repair not saved — please check the highlighted fields.');
+        }
+        return ok;
+    }
+
+    ['id_customer', 'id_vendor'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('change', function () { validateAll(false); });
+    });
+    ['id_device_model', 'id_issue_description', 'id_outbound_date'].forEach(
+        function (id) {
+            var el = document.getElementById(id);
+            if (el) el.addEventListener('input', function () { validateAll(false); });
+        });
+    var partsBody = document.getElementById('partsBody');
+    if (partsBody) partsBody.addEventListener('input', validateParts);
+
+    form.addEventListener('submit', function (evt) {
+        if (!validateAll(true)) {
+            evt.preventDefault();
+            return;
+        }
+        if (submitBtn) submitBtn.disabled = true;
+        if (spinner) spinner.classList.remove('d-none');
+    });
+
+    form.addEventListener('htmx:confirm', function (evt) {
+        if (!evt.detail || evt.detail.elt !== form) return;
+        if (!validateAll(false)) evt.preventDefault();
+    });
+
+    if (!window.__vendorRepairBodyWired) {
+        window.__vendorRepairBodyWired = true;
+        document.body.addEventListener('htmx:afterRequest', function (e) {
+            var f = document.getElementById('vendorRepairForm');
+            if (!f || !e.detail || e.detail.elt !== f) return;
+            var b = document.getElementById('vendor-repair-submit');
+            var s = document.getElementById('vendor-repair-spinner');
+            if (b) b.disabled = false;
+            if (s) s.classList.add('d-none');
+        });
+    }
+
+    // Searchable picks — customer/vendor lists are long.
+    function upgradePartyPickers() {
+        if (!window.mdSearchableSelect) return;
+        var customerSelect = document.getElementById('id_customer');
+        if (customerSelect && !customerSelect.tomselect) {
+            window.mdSearchableSelect(customerSelect, {
+                placeholder: 'Search customer by name or phone...',
+                allowEmptyOption: true,
+                openOnFocus: true,
+                maxOptions: 1000,
+                onChange: function () { validateAll(false); }
+            });
+        }
+        var vendorSelect = document.getElementById('id_vendor');
+        if (vendorSelect && !vendorSelect.tomselect) {
+            window.mdSearchableSelect(vendorSelect, {
+                placeholder: 'Search vendor by name or company...',
+                allowEmptyOption: true,
+                openOnFocus: true,
+                maxOptions: 1000,
+                onChange: function () { validateAll(false); }
+            });
+        }
+    }
+    if (window.mdSearchableSelect) {
+        upgradePartyPickers();
+    } else if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', upgradePartyPickers, { once: true });
+    }
+})();
+</script>

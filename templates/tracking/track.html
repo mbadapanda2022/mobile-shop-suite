@@ -1,0 +1,660 @@
+<!-- templates/tracking/track.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <title>Track Repair – {{ repair.job_number }}</title>
+    <link href="{% static 'bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
+    <style>
+        :root {
+            --tk-navy: #0b252b;
+            --tk-navy-2: #103a40;
+            --tk-blue: #0f766e;
+            --tk-blue-dark: #0f766e;
+            --tk-cyan: #0d9488;
+            --tk-amber: #f59e0b;
+            --tk-bg: #f4f7f5;
+            --tk-border: #dde7e3;
+            --tk-muted: #667b7e;
+            --tk-green: #16a34a;
+            --tk-red: #dc3545;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--tk-bg);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            color: #1c2b3a;
+        }
+
+        /* ---------- Header ---------- */
+        .tk-hero {
+            background: linear-gradient(135deg, var(--tk-navy) 0%, var(--tk-navy-2) 55%, var(--tk-blue-dark) 100%);
+            position: relative;
+            padding: 32px 16px 84px;
+            color: #fff;
+        }
+        .tk-hero::after {
+            content: "";
+            position: absolute; inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+            background-size: 28px 28px;
+            pointer-events: none;
+        }
+        .tk-wrap { max-width: 780px; margin: 0 auto; position: relative; z-index: 1; }
+        .tk-brandrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .tk-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; letter-spacing: .3px; }
+        .tk-brand .bub {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--tk-blue), var(--tk-cyan));
+            display: grid; place-items: center; font-size: 1.15rem;
+            box-shadow: 0 6px 16px rgba(13,148,136,.35);
+        }
+        .job-chip {
+            background: rgba(255,255,255,.12);
+            border: 1px solid rgba(255,255,255,.25);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: .85rem;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+        }
+        .tk-hero h1 { font-size: 1.6rem; font-weight: 800; margin: 22px 0 4px; }
+        .tk-hero .sub { color: rgba(255,255,255,.75); font-size: .95rem; margin-bottom: 18px; }
+        .status-badge-large {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 18px; border-radius: 999px;
+            font-weight: 700; font-size: .95rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,.22);
+        }
+        .st-pending   { background: #8592a3; color: #fff; }
+        .st-received  { background: var(--tk-cyan); color: #06333c; }
+        .st-diagnosis { background: var(--tk-amber); color: #3d2a00; }
+        .st-repairing { background: var(--tk-blue); color: #fff; }
+        .st-ready     { background: var(--tk-green); color: #fff; }
+        .st-delivered { background: #0ea371; color: #fff; }
+        .st-cancelled { background: var(--tk-red); color: #fff; }
+
+        /* ---------- Progress ---------- */
+        .progress-card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 12px 32px rgba(10,31,60,.10);
+            padding: 20px;
+            margin-top: -56px;
+            position: relative; z-index: 2;
+        }
+        .progress-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+        .progress-head .lbl { font-weight: 700; font-size: .92rem; color: var(--tk-navy); }
+        .progress-head .pct { font-weight: 800; color: var(--tk-blue); }
+        .progress-rail {
+            height: 12px; border-radius: 999px;
+            background: #dde7e3; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; border-radius: 999px;
+            background: linear-gradient(90deg, var(--tk-blue), var(--tk-cyan));
+            transition: width .8s ease;
+        }
+        .progress-fill.cancelled { background: linear-gradient(90deg, #dc3545, #f0717b); }
+        .progress-steps {
+            display: flex; justify-content: space-between;
+            margin-top: 10px; font-size: .72rem; color: var(--tk-muted);
+            font-weight: 600;
+        }
+
+        /* ---------- Sections ---------- */
+        .tk-section { margin-top: 22px; }
+        .section-title {
+            display: flex; align-items: center; gap: 8px;
+            font-size: .82rem; font-weight: 800; letter-spacing: .8px;
+            text-transform: uppercase; color: var(--tk-muted);
+            margin: 0 0 10px 2px;
+        }
+        .section-title i { color: var(--tk-blue); }
+        .panel {
+            background: #fff;
+            border: 1px solid var(--tk-border);
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(10,31,60,.05);
+            padding: 18px;
+        }
+
+        /* summary tiles */
+        .tile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+        .tile {
+            background: #fff;
+            border: 1px solid var(--tk-border);
+            border-radius: 14px;
+            padding: 14px;
+            display: flex; gap: 12px; align-items: center;
+            box-shadow: 0 4px 14px rgba(10,31,60,.05);
+        }
+        .tile .icon {
+            width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+            display: grid; place-items: center; font-size: 1.1rem;
+            background: #e6f4f1; color: var(--tk-blue);
+        }
+        .tile .t-k { font-size: .72rem; color: var(--tk-muted); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+        .tile .t-v { font-size: .92rem; font-weight: 700; color: var(--tk-navy); word-break: break-word; }
+
+        /* info rows */
+        .info-row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px dashed var(--tk-border); font-size: .92rem; }
+        .info-row:last-child { border-bottom: none; }
+        .info-row .k { color: var(--tk-muted); font-weight: 600; flex-shrink: 0; }
+        .info-row .v { text-align: right; font-weight: 600; color: var(--tk-navy); word-break: break-word; }
+        .issue-text { font-size: .95rem; line-height: 1.65; color: #2a3a4d; }
+        .issue-text p:last-child { margin-bottom: 0; }
+
+        /* estimate badge */
+        .est-badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+        .est-pending  { background: #fff3cd; color: #7a5b00; }
+        .est-approved { background: #d1f0dc; color: #116a37; }
+        .est-on_hold  { background: #e2e8f0; color: #435368; }
+        .est-rejected { background: #fde3e5; color: #a1121f; }
+
+        /* ---------- Timeline ---------- */
+        .timeline { position: relative; padding-left: 26px; }
+        .timeline::before {
+            content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px;
+            width: 2px; background: var(--tk-border);
+        }
+        .tl-item { position: relative; padding: 0 0 16px 10px; }
+        .tl-item:last-child { padding-bottom: 0; }
+        .tl-dot {
+            position: absolute; left: -25px; top: 3px;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #fff; border: 3px solid #c9d4e3;
+        }
+        .tl-item.done .tl-dot { border-color: var(--tk-green); background: var(--tk-green); }
+        .tl-item.active .tl-dot {
+            border-color: var(--tk-blue); background: var(--tk-blue);
+            box-shadow: 0 0 0 5px rgba(15,118,110,.18);
+            animation: pulse 1.6s infinite;
+        }
+        @keyframes pulse {
+            0%,100% { box-shadow: 0 0 0 4px rgba(15,118,110,.18); }
+            50% { box-shadow: 0 0 0 8px rgba(15,118,110,.08); }
+        }
+        .tl-title { font-weight: 700; font-size: .92rem; color: var(--tk-navy); }
+        .tl-item.pending-step .tl-title { color: var(--tk-muted); font-weight: 600; }
+        .tl-time { font-size: .78rem; color: var(--tk-muted); }
+
+        /* ---------- Cost breakdown ---------- */
+        .line-row { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--tk-border); font-size: .92rem; }
+        .line-row .lname { font-weight: 600; color: #22364c; }
+        .line-row .lsub { font-size: .78rem; color: var(--tk-muted); }
+        .line-row .lamt { font-weight: 700; color: var(--tk-navy); white-space: nowrap; }
+        .line-total { display: flex; justify-content: space-between; padding: 12px 0 4px; font-weight: 800; font-size: 1.02rem; color: var(--tk-navy); }
+        .line-total.grand { border-top: 2px solid var(--tk-navy); margin-top: 8px; padding-top: 14px; font-size: 1.12rem; }
+        .payment-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+        .pay-tile { background: #f7f9fc; border: 1px solid var(--tk-border); border-radius: 12px; padding: 12px; text-align: center; }
+        .pay-tile .k { font-size: .72rem; text-transform: uppercase; letter-spacing: .5px; color: var(--tk-muted); font-weight: 700; }
+        .pay-tile .v { font-size: 1rem; font-weight: 800; color: var(--tk-navy); }
+        .pay-badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+        .pay-paid { background: #d1f0dc; color: #116a37; }
+        .pay-partial { background: #fff3cd; color: #7a5b00; }
+        .pay-unpaid { background: #fde3e5; color: #a1121f; }
+
+        /* ---------- Footer ---------- */
+        .tk-footer {
+            margin-top: 28px;
+            background: linear-gradient(135deg, var(--tk-navy), var(--tk-navy-2));
+            color: #fff;
+            border-radius: 16px;
+            padding: 22px 18px;
+            text-align: center;
+        }
+        .tk-footer .f-name { font-weight: 800; font-size: 1.05rem; }
+        .tk-footer .f-addr { color: rgba(255,255,255,.72); font-size: .85rem; margin: 4px 0 14px; }
+        .btn-ghost {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 9px 18px; border-radius: 999px;
+            font-weight: 700; font-size: .88rem; text-decoration: none;
+            background: rgba(255,255,255,.12); color: #fff;
+            border: 1px solid rgba(255,255,255,.28);
+            margin: 4px;
+            transition: background .2s;
+        }
+        .btn-ghost:hover { background: rgba(255,255,255,.22); color: #fff; }
+        .btn-solid {
+            background: linear-gradient(90deg, var(--tk-blue), var(--tk-cyan));
+            color: #fff; border: none;
+        }
+        .btn-solid:hover { filter: brightness(1.08); color: #fff; }
+        .bottom-note { text-align: center; color: var(--tk-muted); font-size: .8rem; padding: 18px 0 26px; }
+        .bottom-note a { color: var(--tk-blue); text-decoration: none; font-weight: 600; }
+        @media (prefers-reduced-motion: reduce) {
+            .tl-item.active .tl-dot { animation: none; }
+            * { scroll-behavior: auto !important; }
+        }
+        @media (max-width: 575px) {
+            .tk-hero h1 { font-size: 1.3rem; }
+            .info-row { flex-direction: column; gap: 2px; }
+            .info-row .v { text-align: left; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<div class="tk-hero">
+    <div class="tk-wrap">
+        <div class="tk-brandrow">
+            <div class="tk-brand">
+                <span class="bub"><i class="bi bi-laptop"></i></span>
+                <span>{{ company.name|default:"My Company" }}</span>
+            </div>
+            <span class="job-chip">#{{ repair.job_number }}</span>
+        </div>
+        <h1>Repair Tracking</h1>
+        <div class="sub">Track your device's repair progress in real time</div>
+        <span class="status-badge-large st-{{ repair.status }}">
+            {% if repair.status == 'pending' %}
+                <i class="bi bi-hourglass-split"></i> {{ repair.get_status_display }}
+            {% elif repair.status == 'received' %}
+                <i class="bi bi-box-arrow-in-down"></i> {{ repair.get_status_display }}
+            {% elif repair.status == 'diagnosis' %}
+                <i class="bi bi-search"></i> {{ repair.get_status_display }}
+            {% elif repair.status == 'repairing' %}
+                <i class="bi bi-tools"></i> {{ repair.get_status_display }}
+            {% elif repair.status == 'ready' %}
+                <i class="bi bi-check2-circle"></i> {{ repair.get_status_display }}
+            {% elif repair.status == 'delivered' %}
+                <i class="bi bi-truck"></i> {{ repair.get_status_display }}
+            {% elif repair.status == 'cancelled' %}
+                <i class="bi bi-x-circle"></i> {{ repair.get_status_display }}
+            {% else %}
+                {{ repair.get_status_display }}
+            {% endif %}
+        </span>
+    </div>
+</div>
+
+<div class="tk-wrap">
+
+    <!-- ================= PROGRESS ================= -->
+    <div class="progress-card">
+        <div class="progress-head">
+            <span class="lbl">
+                {% if repair.status == 'cancelled' %}
+                    <i class="bi bi-x-circle text-danger"></i> Job Status
+                {% else %}
+                    <i class="bi bi-activity text-primary"></i> Repair Progress
+                {% endif %}
+            </span>
+            <span class="pct{% if repair.status == 'cancelled' %} text-danger{% endif %}">
+                {% if repair.status == 'cancelled' %}Closed{% else %}{{ progress }}%{% endif %}
+            </span>
+        </div>
+        <div class="progress-rail">
+            <div class="progress-fill{% if repair.status == 'cancelled' %} cancelled{% endif %}"
+                 style="width: {% if repair.status == 'cancelled' %}100{% else %}{{ progress }}{% endif %}%"></div>
+        </div>
+        {% if repair.status == 'cancelled' %}
+        <div class="progress-steps">
+            <span>This job was cancelled</span>
+        </div>
+        {% else %}
+        <div class="progress-steps">
+            <span>Received</span><span>Diagnosis</span><span>Repair</span><span>Ready</span><span>Delivered</span>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if repair.status == 'cancelled' %}
+    <!-- ================= CANCELLATION ================= -->
+    <div class="tk-section">
+        <div class="panel" style="border-color:#f3c1c6;background:#fdf2f3;">
+            <div class="section-title" style="color:var(--tk-red);margin-bottom:8px;">
+                <i class="bi bi-x-octagon-fill"></i> Job Cancelled
+            </div>
+            {% if repair.cancellation_reason %}
+            <div class="info-row">
+                <span class="k">Reason</span>
+                <span class="v">{{ repair.cancellation_reason }}</span>
+            </div>
+            {% endif %}
+            {% if repair.cancelled_at %}
+            <div class="info-row">
+                <span class="k">Cancelled On</span>
+                <span class="v">{{ repair.cancelled_at|date:"d M Y, h:i A" }}</span>
+            </div>
+            {% endif %}
+            {% if repair.invoice %}
+            <div class="info-row">
+                <span class="k">Cancellation / Diagnosis Charge</span>
+                <span class="v">₹{{ repair.invoice.grand_total|rupee }}</span>
+            </div>
+            <div class="info-row">
+                <span class="k">Payment Status</span>
+                <span class="v">
+                    {% if repair.invoice.balance_due > 0 %}
+                        <span class="pay-badge pay-partial">Balance due ₹{{ repair.invoice.balance_due|rupee }}</span>
+                    {% else %}
+                        <span class="pay-badge pay-paid">Paid</span>
+                    {% endif %}
+                </span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ================= SUMMARY TILES ================= -->
+    <div class="tk-section">
+        <div class="section-title"><i class="bi bi-grid-1x2-fill"></i> Overview</div>
+        <div class="tile-grid">
+            <div class="tile">
+                <div class="icon"><i class="bi bi-laptop"></i></div>
+                <div>
+                    <div class="t-k">Device</div>
+                    <div class="t-v">{{ repair.device_model|default:"—" }}</div>
+                </div>
+            </div>
+            <div class="tile">
+                <div class="icon" style="background:#e6f9fb;color:var(--tk-cyan);"><i class="bi bi-person"></i></div>
+                <div>
+                    <div class="t-k">Customer</div>
+                    <div class="t-v">{{ repair.customer.name }}</div>
+                </div>
+            </div>
+            <div class="tile">
+                <div class="icon" style="background:#fff4dd;color:var(--tk-amber);"><i class="bi bi-box-arrow-in-down"></i></div>
+                <div>
+                    <div class="t-k">Date In</div>
+                    <div class="t-v">{{ repair.date_in|date:"d M Y" }}</div>
+                </div>
+            </div>
+            <div class="tile">
+                <div class="icon" style="background:#eaf7ef;color:var(--tk-green);"><i class="bi bi-arrow-repeat"></i></div>
+                <div>
+                    <div class="t-k">Last Updated</div>
+                    <div class="t-v">{{ repair.updated_at|date:"d M Y, h:i A" }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= JOB DETAILS ================= -->
+    <div class="tk-section">
+        <div class="section-title"><i class="bi bi-clipboard2-pulse"></i> Job Details</div>
+        <div class="panel">
+            {% if repair.issue_description %}
+            <div class="mb-3">
+                <div class="t-k mb-1" style="font-size:.72rem;color:var(--tk-muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Reported Issue</div>
+                <div class="issue-text">{{ repair.issue_description|linebreaksbr }}</div>
+            </div>
+            {% endif %}
+            <div class="info-row"><span class="k">Serial / IMEI No.</span><span class="v">{{ repair.serial_number|default:"—" }}</span></div>
+            {% if repair.service_mode == 'site' %}
+            <div class="info-row"><span class="k">Repair Location</span><span class="v">On-site{% if repair.service_location %} — {{ repair.service_location }}{% endif %}</span></div>
+            {% endif %}
+            {% if repair.accessories %}
+            <div class="info-row"><span class="k">Accessories Given</span><span class="v">{{ repair.accessories }}</span></div>
+            {% endif %}
+            {% if repair.device_condition or repair.received_remarks %}
+            <div class="info-row"><span class="k">Condition on Receive</span><span class="v">{{ repair.device_condition|default:repair.received_remarks }}</span></div>
+            {% endif %}
+            {% if repair.received_at %}
+            <div class="info-row"><span class="k">{% if repair.service_mode == 'site' %}Work Started On{% else %}Received On{% endif %}</span><span class="v">{{ repair.received_at|date:"d M Y" }}</span></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ================= ESTIMATE ================= -->
+    {% if repair.estimated_cost %}
+    <div class="tk-section">
+        <div class="section-title"><i class="bi bi-calculator"></i> Repair Estimate</div>
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <div style="font-size:1.5rem;font-weight:800;color:var(--tk-navy);">₹{{ repair.estimated_cost|rupee }}</div>
+                    <div style="font-size:.82rem;color:var(--tk-muted);">Estimated repair cost</div>
+                </div>
+                <div class="text-end">
+                    <span class="est-badge est-{{ repair.estimate_status }}">{{ repair.get_estimate_status_display }}</span>
+                    {% if repair.estimate_approved_at %}
+                    <div class="tl-time mt-1">Approved on {{ repair.estimate_approved_at|date:"d M Y, h:i A" }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ================= ADVANCE ================= -->
+    {% if advance_paid > 0 %}
+    <div class="tk-section">
+        <div class="section-title"><i class="bi bi-cash-coin"></i> Advance Payment</div>
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <div style="font-size:1.5rem;font-weight:800;color:var(--tk-green);">₹{{ advance_paid|rupee }}</div>
+                    <div style="font-size:.82rem;color:var(--tk-muted);">Advance received for this repair</div>
+                </div>
+                <span class="pay-badge pay-paid"><i class="bi bi-check-circle me-1"></i>Advance Received</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ================= DIAGNOSIS ================= -->
+    {% if repair.diagnosis_report and repair.status != 'pending' and repair.status != 'received' %}
+    <div class="tk-section">
+        <div class="section-title"><i class="bi bi-search"></i> Diagnosis Summary</div>
+        <div class="panel">
+            <div class="issue-text">{{ repair.diagnosis_report|linebreaksbr }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ================= TIMELINE ================= -->
+    <div class="tk-section">
+        <div class="section-title"><i class="bi bi-clock-history"></i> Status Timeline</div>
+        <div class="panel">
+            <div class="timeline">
+                <div class="tl-item {% if repair.submitted_at %}done{% else %}pending-step{% endif %}">
+                    <span class="tl-dot"></span>
+                    <div class="tl-title">Request Submitted</div>
+                    <div class="tl-time">{% if repair.submitted_at %}{{ repair.submitted_at|date:"d M Y, h:i A" }}{% else %}Walk-in / created by staff{% endif %}</div>
+                </div>
+                <div class="tl-item {% if repair.received_at %}done{% elif repair.status == 'pending' %}active{% endif %}">
+                    <span class="tl-dot"></span>
+                    <div class="tl-title">{% if repair.service_mode == 'site' %}Work Started at Location{% else %}Device Received at Shop{% endif %}</div>
+                    <div class="tl-time">{% if repair.received_at %}{{ repair.received_at|date:"d M Y" }}{% elif repair.service_mode == 'site' %}Awaiting on-site visit{% else %}Awaiting device drop-off{% endif %}</div>
+                </div>
+                <div class="tl-item {% if repair.status == 'diagnosis' %}active{% elif repair.received_at and repair.status != 'pending' and repair.status != 'cancelled' %}done{% elif repair.status == 'received' %}pending-step{% endif %}">
+                    <span class="tl-dot"></span>
+                    <div class="tl-title">Under Diagnosis</div>
+                    <div class="tl-time">{% if repair.status == 'diagnosis' %}In progress…{% elif repair.status == 'pending' or repair.status == 'received' or repair.status == 'cancelled' %}Pending{% else %}Completed{% endif %}</div>
+                </div>
+                <div class="tl-item {% if repair.status == 'repairing' %}active{% elif repair.status == 'ready' or repair.status == 'delivered' %}done{% endif %}">
+                    <span class="tl-dot"></span>
+                    <div class="tl-title">Repair in Progress</div>
+                    <div class="tl-time">{% if repair.status == 'repairing' %}Work in progress…{% elif repair.status == 'ready' or repair.status == 'delivered' %}Completed{% else %}Pending{% endif %}</div>
+                </div>
+                <div class="tl-item {% if repair.status == 'ready' %}active{% elif repair.ready_at or repair.delivered_at %}done{% endif %}">
+                    <span class="tl-dot"></span>
+                    <div class="tl-title">Ready for Pickup</div>
+                    <div class="tl-time">{% if repair.ready_at %}{{ repair.ready_at|date:"d M Y" }}{% else %}Pending{% endif %}</div>
+                </div>
+                <div class="tl-item {% if repair.status == 'delivered' and not repair.delivered_at %}active{% elif repair.delivered_at %}done{% endif %}">
+                    <span class="tl-dot"></span>
+                    <div class="tl-title">Delivered</div>
+                    <div class="tl-time">{% if repair.delivered_at %}{{ repair.delivered_at|date:"d M Y, h:i A" }}{% else %}Pending{% endif %}</div>
+                </div>
+                {% if repair.status == 'cancelled' %}
+                <div class="tl-item">
+                    <span class="tl-dot" style="border-color:var(--tk-red);background:var(--tk-red);"></span>
+                    <div class="tl-title" style="color:var(--tk-red);">Job Cancelled</div>
+                    <div class="tl-time">{{ repair.cancelled_at|default:repair.updated_at|date:"d M Y, h:i A" }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= COST BREAKDOWN ================= -->
+    {% if show_costs %}
+    <div class="tk-section">
+        <div class="section-title"><i class="bi bi-receipt"></i> Cost Breakdown</div>
+        <div class="panel">
+            {% for part in repair.parts.all %}
+            <div class="line-row">
+                <div>
+                    <div class="lname"><i class="bi bi-cpu me-1" style="color:var(--tk-blue);"></i>{{ part.product.name }}</div>
+                    <div class="lsub">{{ part.quantity }} × ₹{{ part.unit_price|rupee }}</div>
+                </div>
+                <div class="lamt">₹{{ part.line_total|rupee }}</div>
+            </div>
+            {% endfor %}
+            {% for svc in repair.services.all %}
+            <div class="line-row">
+                <div>
+                    <div class="lname"><i class="bi bi-wrench-adjustable me-1" style="color:var(--tk-cyan);"></i>{{ svc.product.name }}</div>
+                    {% if svc.description %}<div class="lsub">{{ svc.description }}</div>{% endif %}
+                </div>
+                <div class="lamt">₹{{ svc.line_total|rupee }}</div>
+            </div>
+            {% endfor %}
+
+            {% if repair.invoice %}
+            <div class="line-total">
+                <span>Parts + Service Subtotal</span>
+                <span>₹{{ repair.final_amount|rupee }}</span>
+            </div>
+            {% if repair.invoice.tax_amount %}
+            <div class="line-row" style="border-bottom:none;">
+                <div class="lname">GST / Tax</div>
+                <div class="lamt">₹{{ repair.invoice.tax_amount|rupee }}</div>
+            </div>
+            {% endif %}
+            <div class="line-total grand">
+                <span>Total Payable</span>
+                <span>₹{{ repair.invoice.grand_total|rupee }}</span>
+            </div>
+            <div class="payment-strip">
+                <div class="pay-tile">
+                    <div class="k">Invoice</div>
+                    <div class="v" style="font-size:.85rem;">{{ repair.invoice.invoice_number }}</div>
+                </div>
+                <div class="pay-tile">
+                    <div class="k">Paid</div>
+                    <div class="v">₹{{ repair.invoice.paid_amount|rupee }}</div>
+                </div>
+                <div class="pay-tile">
+                    <div class="k">Balance Due</div>
+                    <div class="v">₹{% if repair.invoice.balance_due > 0 %}{{ repair.invoice.balance_due|floatformat:2 }}{% else %}0.00{% endif %}</div>
+                </div>
+                <div class="pay-tile">
+                    <div class="k">Payment</div>
+                    <div class="v"><span class="pay-badge pay-{{ repair.invoice.payment_status }}">{{ repair.invoice.get_payment_status_display }}</span></div>
+                </div>
+            </div>
+            {% else %}
+            <div class="line-total grand">
+                <span>Total (Parts + Service)</span>
+                <span>₹{{ repair.final_amount|rupee }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ================= PAY BY UPI ================= -->
+    {% if upi %}
+    <div class="tk-section">
+        <div class="section-title"><i class="bi bi-qr-code"></i> Pay ₹{{ upi.amount|rupee }} by UPI</div>
+        <div class="panel">
+            <p style="margin:0 0 14px;color:var(--tk-muted);font-size:.9rem;">
+                Scan with any UPI app — PhonePe, Google Pay, Paytm, BHIM. The money goes
+                straight to {{ company.name }}; there are no charges and no details to enter.
+            </p>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;">
+                <div style="text-align:center;">
+                    <img src="{{ upi.exact.qr }}" width="150" height="150"
+                         alt="UPI QR code with {{ upi.amount_display }} rupees pre-filled for invoice {{ upi.invoice_number }}"
+                         style="background:#fff;border:1px solid var(--tk-border);border-radius:10px;">
+                    <div style="font-size:.8rem;font-weight:700;margin-top:6px;">Full balance</div>
+                    <div style="font-size:.75rem;color:var(--tk-muted);">₹{{ upi.amount|rupee }} pre-filled</div>
+                </div>
+                <div style="text-align:center;">
+                    <img src="{{ upi.flexible.qr }}" width="150" height="150"
+                         alt="UPI QR code where you type any amount for {{ company.name }}"
+                         style="background:#fff;border:1px solid var(--tk-border);border-radius:10px;">
+                    <div style="font-size:.8rem;font-weight:700;margin-top:6px;">Any amount</div>
+                    <div style="font-size:.75rem;color:var(--tk-muted);">Type it in the app</div>
+                </div>
+                <div style="flex:1;min-width:210px;">
+                    <div style="background:#f2f7ff;border:1px solid #dbe8ff;border-radius:10px;padding:10px 12px;font-size:.85rem;">
+                        <div><strong>UPI ID:</strong>
+                            <span style="font-family:monospace;">{{ upi.vpa }}</span></div>
+                        <div style="color:var(--tk-muted);">in the name of {{ upi.payee_name }}</div>
+                    </div>
+                    <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
+                        <a class="btn-ghost btn-solid" href="{{ upi.exact.uri }}"><i class="bi bi-phone"></i> Open UPI app</a>
+                        <a class="btn-ghost" href="{{ upi.flexible.uri }}"><i class="bi bi-keyboard"></i> Pay any amount</a>
+                    </div>
+                    <p style="font-size:.82rem;color:var(--tk-muted);margin:12px 0 0;">
+                        <strong>After paying, please tell us.</strong> Send the UPI reference
+                        number (shown on your payment success screen) so the shop can match it
+                        and mark this bill paid.
+                    </p>
+                    {% if upi_whatsapp_link %}
+                    <a class="btn-ghost" style="margin-top:8px;display:inline-flex;"
+                       href="{{ upi_whatsapp_link }}" target="_blank" rel="noopener">
+                        <i class="bi bi-whatsapp"></i> Send the reference on WhatsApp
+                    </a>
+                    {% endif %}
+                    <div style="font-size:.78rem;color:var(--tk-muted);margin-top:8px;">
+                        Or say it at the counter
+                        {% if company.phone %}or call <a href="tel:{{ company.phone }}">{{ company.phone }}</a>{% endif %}.
+                        Registered customers can also report it in the
+                        <a href="{% url 'customer:customer_invoices' %}">customer portal</a>
+                        to track the status there.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ================= DELIVERY ================= -->
+    {% if repair.delivered_at %}
+    <div class="tk-section">
+        <div class="section-title"><i class="bi bi-truck"></i> Delivery</div>
+        <div class="panel">
+            <div class="info-row"><span class="k">Delivered To</span><span class="v">{{ repair.delivered_to_name|default:"Customer" }}</span></div>
+            <div class="info-row"><span class="k">Delivered On</span><span class="v">{{ repair.delivered_at|date:"d M Y, h:i A" }}</span></div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ================= FOOTER ================= -->
+    <div class="tk-footer">
+        <div class="f-name">{{ company.name|default:"My Company" }}</div>
+        {% if company.address %}<div class="f-addr">{{ company.address }}</div>{% endif %}
+        <div>
+            {% if company.phone %}
+            <a class="btn-ghost btn-solid" href="tel:{{ company.phone }}"><i class="bi bi-telephone-fill"></i> {{ company.phone }}</a>
+            {% endif %}
+            {% if company.whatsapp_number %}
+            <a class="btn-ghost" href="https://wa.me/{{ company.whatsapp_number|default:company.phone|cut:'+'|cut:'-'|cut:' ' }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="bottom-note">
+        <i class="bi bi-shield-check"></i> Secure tracking link · Valid for 90 days · No login required &nbsp;·&nbsp; <a href="/">Back to website</a>
+    </div>
+</div>
+
+</body>
+</html>

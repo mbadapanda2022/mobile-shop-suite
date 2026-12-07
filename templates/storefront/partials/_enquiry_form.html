@@ -1,0 +1,54 @@
+
+{# templates/storefront/partials/_enquiry_form.html — rendered inside the modal #}
+{% if errors %}
+<div class="modal-body">
+    <form method="post" action="{% url 'accounting:product_enquiry' product.pk %}"
+          hx-post="{% url 'accounting:product_enquiry' product.pk %}"
+          hx-target="#enquiryModalBody" hx-swap="innerHTML">
+        {% csrf_token %}
+        {% if errors.name or errors.phone %}
+            <div class="alert alert-danger py-2 small">Please fix the errors below.</div>
+        {% endif %}
+        <div class="mb-3">
+            <label class="form-label" for="eq-name">Your name *</label>
+            <input type="text" class="form-control {% if errors.name %}is-invalid{% endif %}" id="eq-name" name="name" value="{{ name|default:'' }}" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="eq-phone">Phone *</label>
+            <input type="tel" class="form-control {% if errors.phone %}is-invalid{% endif %}" id="eq-phone" name="phone" value="{{ phone|default:'' }}" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="eq-msg">Message (optional)</label>
+            <textarea class="form-control" id="eq-msg" name="message" rows="3">{{ message|default:'' }}</textarea>
+        </div>
+        <div class="d-grid">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i> Send Enquiry</button>
+        </div>
+    </form>
+</div>
+{% else %}
+{# GET rendering (empty form) #}
+<div class="modal-body">
+    <p class="text-muted small mb-3">About <strong>{{ product.name }}</strong> — {{ product.selling_price|price }}. We'll contact you with availability and price.</p>
+    <form method="post" action="{% url 'accounting:product_enquiry' product.pk %}"
+          hx-post="{% url 'accounting:product_enquiry' product.pk %}"
+          hx-target="#enquiryModalBody" hx-swap="innerHTML">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label class="form-label" for="eq-name">Your name *</label>
+            <input type="text" class="form-control" id="eq-name" name="name" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="eq-phone">Phone *</label>
+            <input type="tel" class="form-control" id="eq-phone" name="phone" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="eq-msg">Message (optional)</label>
+            <textarea class="form-control" id="eq-msg" name="message" rows="3" placeholder="Colour, quantity, questions…"></textarea>
+        </div>
+        <div class="d-grid">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i> Send Enquiry</button>
+        </div>
+    </form>
+</div>
+{% endif %}

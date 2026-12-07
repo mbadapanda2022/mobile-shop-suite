@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid px-4 py-3">
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-semibold mb-0">
+                <i class="bi bi-cart text-primary me-2"></i>Purchases
+            </h3>
+            <p class="text-muted small mt-1 mb-0">Track all your vendor purchases</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-success"
+                    onclick="downloadWithFilters('excel')">
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel
+            </button>
+            <button type="button" class="btn btn-outline-dark"
+                    onclick="downloadWithFilters('print')">
+                <i class="bi bi-printer me-1"></i>Print
+            </button>
+            <a href="{% url 'accounting:purchase_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>New Purchase
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 border-start border-4 border-primary">
+                <div class="card-body d-flex align-items-center">
+                    <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                        <i class="bi bi-cart-check fs-4 text-primary"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block text-uppercase fw-semibold">Total Purchases</small>
+                        <h5 class="mb-0 fw-bold">₹{{ total_amount|rupee }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 border-start border-4 border-success">
+                <div class="card-body d-flex align-items-center">
+                    <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3">
+                        <i class="bi bi-check-circle fs-4 text-success"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block text-uppercase fw-semibold">Paid</small>
+                        <h5 class="mb-0 fw-bold text-success">₹{{ total_paid|rupee }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 border-start border-4 border-danger">
+                <div class="card-body d-flex align-items-center">
+                    <div class="rounded-circle bg-danger bg-opacity-10 p-3 me-3">
+                        <i class="bi bi-exclamation-triangle fs-4 text-danger"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block text-uppercase fw-semibold">Unpaid Balance</small>
+                        <h5 class="mb-0 fw-bold text-danger">₹{{ total_unpaid|rupee }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form id="purchase-filter-form" class="row g-3">
+                <div class="col-md-3">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" placeholder="Search # or vendor..."
+                               name="search" value="{{ search }}"
+                               hx-get="{% url 'accounting:purchase_list' %}"
+                               hx-trigger="keyup changed delay:300ms"
+                               hx-target="#purchase-table-container"
+                               hx-include="#purchase-filter-form"
+                               hx-push-url="true">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" name="vendor"
+                            hx-get="{% url 'accounting:purchase_list' %}"
+                            hx-trigger="change"
+                            hx-target="#purchase-table-container"
+                            hx-include="#purchase-filter-form"
+                            hx-push-url="true">
+                        <option value="">All Vendors</option>
+                        {% for vendor in vendors %}
+                            <option value="{{ vendor.id }}"
+                                {% if vendor_id == vendor.id|stringformat:"s" %}selected{% endif %}>
+                                {{ vendor.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" name="paid"
+                            hx-get="{% url 'accounting:purchase_list' %}"
+                            hx-trigger="change"
+                            hx-target="#purchase-table-container"
+                            hx-include="#purchase-filter-form"
+                            hx-push-url="true">
+                        <option value="">All Status</option>
+                        <option value="yes" {% if paid == 'yes' %}selected{% endif %}>Paid</option>
+                        <option value="no" {% if paid == 'no' %}selected{% endif %}>Unpaid</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" class="form-control" name="date_from" value="{{ date_from }}"
+                           hx-get="{% url 'accounting:purchase_list' %}"
+                           hx-trigger="change"
+                           hx-target="#purchase-table-container"
+                           hx-include="#purchase-filter-form"
+                           hx-push-url="true">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" class="form-control" name="date_to" value="{{ date_to }}"
+                           hx-get="{% url 'accounting:purchase_list' %}"
+                           hx-trigger="change"
+                           hx-target="#purchase-table-container"
+                           hx-include="#purchase-filter-form"
+                           hx-push-url="true">
+                </div>
+                <div class="col-md-1">
+                    <button type="button"
+                            class="btn btn-secondary w-100"
+                            onclick="resetPurchaseFilters()"
+                            title="Reset filters">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table Container -->
+    <div id="purchase-table-container">
+        {% include "purchases/partials/purchase_table.html" %}
+    </div>
+</div>
+
+<script>
+    function getCurrentFilterParams() {
+        const form = document.getElementById('purchase-filter-form');
+        const formData = new FormData(form);
+        const params = new URLSearchParams();
+        for (const [key, value] of formData.entries()) {
+            if (value && value.trim() !== '') params.append(key, value);
+        }
+        return params;
+    }
+
+    function downloadWithFilters(type) {
+        const params = getCurrentFilterParams();
+        const qs = params.toString();
+        if (type === 'print') {
+            let url = "{% url 'accounting:purchase_list_print' %}";
+            if (qs) url += '?' + qs;
+            window.open(url, '_blank');
+        } else if (type === 'excel') {
+            let url = "{% url 'accounting:purchase_list_excel' %}";
+            if (qs) url += '?' + qs;
+            window.location.href = url;
+        }
+    }
+
+    document.body.addEventListener('reloadPurchases', function() {
+        const params = getCurrentFilterParams();
+        const qs = params.toString();
+        htmx.ajax('GET', "{% url 'accounting:purchase_list' %}" + (qs ? '?' + qs : ''), {
+            target: '#purchase-table-container',
+            swap: 'innerHTML'
+        });
+    });
+
+    function resetPurchaseFilters() {
+        const form = document.getElementById('purchase-filter-form');
+        if (form) form.reset();
+        htmx.ajax('GET', "{% url 'accounting:purchase_list' %}", {
+            target: '#purchase-table-container',
+            swap: 'innerHTML'
+        });
+        window.history.pushState({}, '', "{% url 'accounting:purchase_list' %}");
+    }
+</script>
+{% endblock %}

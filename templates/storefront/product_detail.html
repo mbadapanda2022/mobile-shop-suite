@@ -1,0 +1,84 @@
+
+{% extends "storefront/base.html" %}
+{% block sf_title %}{{ product.name }}{% endblock %}
+{% block sf_body %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/shop/">Shop</a></li>
+        {% if product.category %}<li class="breadcrumb-item">{{ product.category.name }}</li>{% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card product-thumb-big ratio ratio-1x1 d-flex align-items-center justify-content-center">
+            {% if product.image %}
+                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+            {% else %}
+                <i class="bi bi-phone display-1 product-thumb-icon"></i>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <h1 class="h3">{{ product.name }}</h1>
+        {% if product.category %}<p class="text-muted"><i class="bi bi-tag"></i> {{ product.category.name }}</p>{% endif %}
+        <p class="fs-3 fw-bold mb-2">{{ product.selling_price|price }}</p>
+        {% if product.tax_rate %}<p class="text-muted small mb-3">Inclusive of {{ product.tax_rate }}% GST</p>{% endif %}
+        {% if in_stock %}
+            <span class="badge bg-success-subtle text-success fs-6"><i class="bi bi-check-circle me-1"></i> In stock</span>
+        {% else %}
+            <span class="badge bg-danger-subtle text-danger fs-6"><i class="bi bi-x-circle me-1"></i> Out of stock — send an enquiry and we'll check availability</span>
+        {% endif %}
+
+        <div class="mt-4">
+            <button type="button" class="btn btn-primary btn-lg"
+                    data-bs-toggle="modal" data-bs-target="#enquiryModal"
+                    data-product-id="{{ product.pk }}" data-product-name="{{ product.name }}"
+                    data-product-price="{{ product.selling_price }}" data-product-instock="{% if in_stock %}1{% else %}0{% endif %}">
+                <i class="bi bi-chat-dots me-1"></i> Send Enquiry
+            </button>
+            {% if company.whatsapp_number %}
+            <a class="btn btn-outline-success btn-lg ms-2" target="_blank" rel="noopener"
+               href="https://wa.me/{{ company.whatsapp_number|cut:'+'|cut:'-'|cut:' ' }}?text={{ product.name|urlencode }}%20{{ product.selling_price }}">
+               <i class="bi bi-whatsapp me-1"></i> WhatsApp
+            </a>
+            {% endif %}
+        </div>
+
+        <hr class="my-4">
+        <h6>Product details</h6>
+        <table class="table table-sm w-auto">
+            <tbody>
+                <tr><th>HSN/SAC</th><td>{{ product.hsn_code|default:"—" }}</td></tr>
+                <tr><th>Unit</th><td>{{ product.get_unit_display }}</td></tr>
+                {% if product.description %}<tr><th>Description</th><td>{{ product.description|linebreaksbr }}</td></tr>{% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if related %}
+<hr class="my-5">
+<h4>Related products</h4>
+<div class="row g-4">
+    {% for rp in related %}
+    <div class="col-6 col-md-3">
+        <div class="card h-100">
+            <a href="/shop/{{ rp.pk }}/" class="text-decoration-none text-reset">
+                <div class="ratio ratio-4x3 product-thumb d-flex align-items-center justify-content-center">
+                    {% if rp.image %}<img src="{{ rp.image.url }}" class="card-img-top" alt="{{ rp.name }}">{% else %}<i class="bi bi-phone product-thumb-icon"></i>{% endif %}
+                </div>
+            </a>
+            <div class="card-body">
+                <a href="/shop/{{ rp.pk }}/" class="fw-semibold text-decoration-none text-reset">{{ rp.name }}</a>
+                <div class="fw-bold">{{ product.selling_price|price }}</div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% include "storefront/partials/_enquiry_modal.html" %}
+{% endblock %}

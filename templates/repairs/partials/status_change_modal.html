@@ -1,0 +1,199 @@
+{% load static %}
+
+<form method="post"
+      hx-post="{% url 'accounting:update_repair_status' job.pk %}"
+      hx-target="#mainModalContent"
+      hx-swap="innerHTML"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+    {% csrf_token %}
+    <input type="hidden" name="new_status" value="{{ new_status }}">
+
+    <!-- ══════════ HEADER ══════════ -->
+    <div class="modal-header bg-{{ config.color }} text-white">
+        <h5 class="modal-title">
+            <i class="bi bi-{{ config.icon }} me-2"></i>{{ config.title }}
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+
+    <!-- ══════════ BODY ══════════ -->
+    <div class="modal-body">
+
+        <!-- Transition info -->
+        <div class="alert alert-light border d-flex align-items-center mb-3">
+            <i class="bi bi-arrow-right-circle text-primary me-3 fs-3"></i>
+            <div class="small flex-grow-1">
+                <div><strong>{{ job.job_number }}</strong> &middot; {{ job.device_model }}</div>
+                <div class="text-muted mt-1">
+                    <span class="badge bg-secondary">{{ job.get_status_display }}</span>
+                    <i class="bi bi-arrow-right mx-2"></i>
+                    <span class="badge bg-{{ config.color }}">
+                        {{ new_status|title }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <p class="text-muted small mb-3">{{ config.description }}</p>
+
+        {# ═══════════ RECEIVED ═══════════ #}
+        {% if new_status == 'received' %}
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Received Date</label>
+                <input type="date" name="received_at" class="form-control"
+                       value="{% now 'Y-m-d' %}">
+                <small class="text-muted">Today by default</small>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Received By</label>
+                <input type="text" name="received_by" class="form-control"
+                       value="{{ request.user.get_full_name|default:request.user.username }}"
+                       placeholder="Staff name">
+            </div>
+            <div class="col-12">
+                <label class="form-label fw-semibold">Reception Remarks</label>
+                <textarea name="received_remarks" rows="3" class="form-control"
+                          placeholder="Device condition, accessories, physical damage, etc.">{{ job.received_remarks|default:'' }}</textarea>
+            </div>
+        </div>
+        {% endif %}
+
+        {# ═══════════ DIAGNOSIS ═══════════ #}
+        {% if new_status == 'diagnosis' %}
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label fw-semibold">
+                    Diagnosis Report <span class="text-danger">*</span>
+                </label>
+                <textarea name="diagnosis_report" rows="5" class="form-control"
+                          placeholder="E.g., Hard drive failure, RAM issue, motherboard capacitor burnt..."
+                          required>{{ job.diagnosis_report|default:'' }}</textarea>
+                <small class="text-muted">Visible to the customer</small>
+            </div>
+        </div>
+        {% endif %}
+
+        {# ═══════════ REPAIRING ═══════════ #}
+        {% if new_status == 'repairing' %}
+        <div class="alert alert-info mb-0">
+            <i class="bi bi-tools me-2"></i>
+            Repair work is starting. You can fill the action taken later using Quick Update.
+        </div>
+        {% endif %}
+
+        {# ═══════════ READY ═══════════ #}
+        {% if new_status == 'ready' %}
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Ready Date</label>
+                <input type="date" name="ready_at" class="form-control"
+                       value="{% now 'Y-m-d' %}">
+                <small class="text-muted">When the repair was completed</small>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Marked Ready By</label>
+                <input type="text" name="received_by" class="form-control"
+                       value="{{ request.user.get_full_name|default:request.user.username }}">
+            </div>
+            <div class="col-12">
+                <div class="alert alert-light border small mb-0">
+                    <i class="bi bi-info-circle text-primary me-1"></i>
+                    The customer will be notified that their device is ready.
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {# ═══════════ DELIVERED ═══════════ #}
+        {% if new_status == 'delivered' %}
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">
+                    Delivery Date <span class="text-danger">*</span>
+                </label>
+                <input type="date" name="delivery_date" class="form-control"
+                       value="{% now 'Y-m-d' %}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Delivered By</label>
+                <input type="text" name="delivered_by" class="form-control"
+                       value="{{ request.user.get_full_name|default:request.user.username }}"
+                       placeholder="Staff name">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Handed Over To</label>
+                <input type="text" name="delivered_to_name" class="form-control"
+                       value="{{ job.customer.name }}"
+                       placeholder="Recipient name">
+                <small class="text-muted">Change if someone else picked it up</small>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Recipient Phone</label>
+                <input type="text" name="delivered_to_phone" class="form-control"
+                       value="{{ job.customer.phone|default:'' }}"
+                       placeholder="10-digit number">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Designation</label>
+                <input type="text" name="delivered_to_designation" class="form-control"
+                       placeholder="e.g., Driver, Staff, Family member">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Delivery Remarks</label>
+                <input type="text" name="delivery_remarks" class="form-control"
+                       placeholder="Optional note">
+            </div>
+        </div>
+        {% endif %}
+
+        {# ═══════════ CANCELLED ═══════════ #}
+        {% if new_status == 'cancelled' %}
+        <div class="alert alert-danger">
+            <h6 class="fw-bold">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                Please Confirm
+            </h6>
+            <ul class="mb-0 small">
+                <li>All parts added to this repair will be deleted</li>
+                <li>Stock will be automatically restored</li>
+                <li>The reason is shown to the customer on the tracking page</li>
+            </ul>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">
+                Cancellation Reason <span class="text-danger">*</span>
+            </label>
+            <textarea name="cancel_reason" rows="2" class="form-control" required
+                      placeholder="e.g. Customer declined estimate / repair not economical / duplicate entry">{{ job.cancellation_reason|default:'' }}</textarea>
+            <small class="text-muted">The customer sees this reason on the public tracking page.</small>
+        </div>
+
+        <div class="mb-0">
+            <label class="form-label fw-semibold">
+                Charge to customer (₹)
+                <span class="text-muted fw-normal">(diagnosis/service — 0 = no charge)</span>
+            </label>
+            <input type="number" name="cancel_charge" class="form-control"
+                   min="0" step="0.01" value="{{ job.cancellation_charge|floatformat:2 }}">
+            <small class="text-muted">
+                A charge raises a cancellation invoice; any advance already
+                taken adjusts against the balance automatically.
+            </small>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ══════════ FOOTER ══════════ -->
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            <i class="bi bi-x-circle me-1"></i>Cancel
+        </button>
+        <button type="submit" class="btn btn-{{ config.color }}">
+            <i class="bi bi-check-circle me-1"></i>{{ config.title }}
+        </button>
+    </div>
+</form>

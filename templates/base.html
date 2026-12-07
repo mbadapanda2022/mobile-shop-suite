@@ -1,0 +1,452 @@
+{% load static notification_tags %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="theme-color" content="#0b252b">
+    <meta name="robots" content="noindex">
+    {% if logo_url %}
+    <link rel="icon" type="image/png" href="{{ logo_url }}">
+    {% else %}
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    {% endif %}
+    <title>{% block title %}Staff Portal – {{ company.name|default:"My Company" }}{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'bootstrap-icons/bootstrap-icons.css' %}">
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+    <link rel="stylesheet" href="{% static 'css/portal-modern.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/tom-select/tom-select.bootstrap5.min.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div id="htmx-progress-bar" aria-hidden="true"></div>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="d-flex" id="wrapper">
+        <!-- ==================== SIDEBAR ==================== -->
+        <nav class="text-white" id="sidebar" aria-label="Staff navigation">
+            <div class="app-brand">
+                <span class="brand-logo"><i class="bi bi-laptop" aria-hidden="true"></i></span>
+                <div class="sidebar-brand flex-grow-1">
+                    <span class="brand-text">{{ company.name|default:"My Company" }}</span>
+                    <span class="brand-role">Staff Portal</span>
+                </div>
+                <button class="sidebar-toggle-btn d-none d-lg-inline-flex" id="sidebarToggle" title="Toggle sidebar" aria-label="Toggle sidebar">
+                    <i class="bi bi-chevron-double-left" id="toggle-icon" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <ul class="list-unstyled components mb-0">
+                <li class="nav-section-label">Overview</li>
+                <li>
+                    <a href="{% url 'home' %}" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                        <i class="bi bi-house-door"></i>
+                        <span class="link-text">Home</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:dashboard' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'dashboard' or request.path == '/dashboard/' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i>
+                        <span class="link-text">Dashboard</span>
+                    </a>
+                </li>
+
+
+                <li class="nav-section-label">Operations</li>
+                <li>
+                    <a href="{% url 'accounting:repair_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'repair_list' or 'repairs' in request.path %}active{% endif %}">
+                        <i class="bi bi-tools"></i>
+                        <span class="link-text">Repairs</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:vendor_repair_list' %}"
+                    class="nav-link {% if 'vendor-repairs' in request.path %}active{% endif %}">
+                        <i class="bi bi-box-arrow-up-right"></i>
+                        <span class="link-text">Vendor Repairs</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:contact_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'contact_list' or 'contacts' in request.path %}active{% endif %}">
+                        <i class="bi bi-people"></i>
+                        <span class="link-text">Contacts</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:notification_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'notification_list' or 'notifications' in request.path %}active{% endif %}">
+                        <i class="bi bi-bell"></i>
+                        <span class="link-text">Notifications</span>
+                        <span class="badge bg-danger ms-2"
+                            id="sidebar-notif-badge"
+                            hx-get="{% url 'accounting:notification_unread_count_text' %}"
+                            hx-trigger="every 60s"
+                            hx-swap="innerHTML">
+                            {% if unread_notifications %}{{ unread_notifications }}{% endif %}
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:message_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'message_list' or 'messages' in request.path %}active{% endif %}">
+                        <i class="bi bi-envelope"></i>
+                        <span class="link-text">Messages</span>
+                        <span class="badge bg-danger ms-2 {% if not unread_messages %}d-none{% endif %}"
+                            id="sidebar-msg-badge"
+                            hx-get="{% url 'accounting:message_unread_count' %}"
+                            hx-trigger="every 60s"
+                            hx-swap="innerHTML">
+                            {{ unread_messages|default:0 }}
+                        </span>
+                    </a>
+                </li>
+
+                <li class="nav-section-label">Sales &amp; Purchases</li>
+                <li>
+                    <a href="{% url 'accounting:invoice_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'invoice_list' or 'sales' in request.path %}active{% endif %}">
+                        <i class="bi bi-receipt"></i>
+                        <span class="link-text">Sales</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:credit_note_list' %}"
+                    class="nav-link {% if 'credit' in request.path %}active{% endif %}">
+                        <i class="bi bi-arrow-return-left"></i>
+                        <span class="link-text">Credit Notes</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:purchase_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'purchase_list' or 'purchases' in request.path %}active{% endif %}">
+                        <i class="bi bi-cart"></i>
+                        <span class="link-text">Purchases</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:payment_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'payment_list' or 'payment' in request.path %}active{% endif %}">
+                        <i class="bi bi-cash-stack"></i>
+                        <span class="link-text">Payments</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:upi_claim_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'upi_claim_list' or 'upi-claims' in request.path %}active{% endif %}">
+                        <i class="bi bi-qr-code"></i>
+                        <span class="link-text">UPI Claims</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:order_note_list' %}"
+                    class="nav-link {% if 'order-note' in request.path %}active{% endif %}">
+                        <i class="bi bi-journal-text"></i>
+                        <span class="link-text">Order Notes</span>
+                    </a>
+                </li>
+
+                <li class="nav-section-label">Inventory</li>
+                <li>
+                    <a href="{% url 'accounting:product_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'product_list' or 'products' in request.path %}active{% endif %}">
+                        <i class="bi bi-box"></i>
+                        <span class="link-text">Inventory</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:stock_dashboard' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'stock_dashboard' %}active{% endif %}">
+                        <i class="bi bi-clipboard-data"></i>
+                        <span class="link-text">Stock</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:stock_adjustment_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'stock_adjustment_list' or request.resolver_match.url_name == 'stock_adjustment_add' %}active{% endif %}">
+                        <i class="bi bi-clock-history"></i>
+                        <span class="link-text">Stock History</span>
+                    </a>
+                </li>
+
+                <li class="nav-section-label">Finance</li>
+                <li>
+                    <a href="{% url 'accounting:journal_create' %}" class="nav-link"
+                    hx-get="{% url 'accounting:journal_create' %}"
+                    hx-target="#mainModalContent"
+                    hx-trigger="click">
+                        <i class="bi bi-journal-text"></i>
+                        <span class="link-text">New Journal</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:journal_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'journal_list' or 'journals' in request.path %}active{% endif %}">
+                        <i class="bi bi-journal-bookmark-fill"></i>
+                        <span class="link-text">Journal List</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:bank_account_list' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'bank_account_list' or 'bank' in request.path %}active{% endif %}">
+                        <i class="bi bi-bank"></i>
+                        <span class="link-text">Bank Accounts</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:cash_book' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'cash_book' or 'cash-book' in request.path %}active{% endif %}">
+                        <i class="bi bi-cash-stack"></i>
+                        <span class="link-text">Cash Book</span>
+                    </a>
+                </li>
+
+                <li class="nav-section-label">Reports</li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle {% if 'report' in request.resolver_match.url_name or 'reports' in request.path %}active{% endif %}"
+                    href="#" role="button" data-bs-toggle="collapse" data-bs-target="#reportsSubmenu"
+                    aria-expanded="{% if 'report' in request.resolver_match.url_name or 'reports' in request.path %}true{% else %}false{% endif %}">
+                        <i class="bi bi-file-bar-graph"></i>
+                        <span class="link-text">Reports</span>
+                    </a>
+                    <ul class="collapse list-unstyled ps-4 {% if 'report' in request.resolver_match.url_name or 'reports' in request.path %}show{% endif %}"
+                        id="reportsSubmenu">
+                        <li><a href="{% url 'accounting:sales_report' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'sales_report' %}active{% endif %}">
+                            <i class="bi bi-receipt me-2"></i>Sales
+                        </a></li>
+                        <li><a href="{% url 'accounting:purchase_report' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'purchase_report' %}active{% endif %}">
+                            <i class="bi bi-cart me-2"></i>Purchases
+                        </a></li>
+                        <li><a href="{% url 'accounting:gst_report' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'gst_report' %}active{% endif %}">
+                            <i class="bi bi-percent me-2"></i>GST
+                        </a></li>
+                        <li><a href="{% url 'accounting:profit_loss' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'profit_loss' %}active{% endif %}">
+                            <i class="bi bi-graph-up-arrow me-2"></i>Profit &amp; Loss
+                        </a></li>
+                        <li><a href="{% url 'accounting:stock_report' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'stock_report' %}active{% endif %}">
+                            <i class="bi bi-box-seam me-2"></i>Stock
+                        </a></li>
+                        <li><a href="{% url 'accounting:aging_report' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'aging_report' %}active{% endif %}">
+                            <i class="bi bi-clock-history me-2"></i>Aging
+                        </a></li>
+                        <li><a href="{% url 'accounting:trial_balance' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'trial_balance' %}active{% endif %}">
+                            <i class="bi bi-list-ul me-2"></i>Trial Balance
+                        </a></li>
+                        <li><a href="{% url 'accounting:balance_sheet' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'balance_sheet' %}active{% endif %}">
+                            <i class="bi bi-building me-2"></i>Balance Sheet
+                        </a></li>
+                    </ul>
+                </li>
+
+                <li class="nav-section-label">Content</li>
+                <li>
+                    <a href="{% url 'blog:manage_blog' %}"
+                       class="nav-link {% if request.resolver_match.namespace == 'blog' %}active{% endif %}">
+                        <i class="bi bi-file-text"></i>
+                        <span class="link-text">Blog</span>
+                    </a>
+                </li>
+
+                <li class="nav-section-label">System</li>
+                <li>
+                    <a href="{% url 'accounting:user_list' %}"
+                    class="nav-link {% if 'dashboard/users' in request.path %}active{% endif %}">
+                        <i class="bi bi-person-gear"></i>
+                        <span class="link-text">Users &amp; Staff</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:company_settings' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'company_settings' or 'settings' in request.path %}active{% endif %}">
+                        <i class="bi bi-gear"></i>
+                        <span class="link-text">Settings</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:storage_health' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'storage_health' %}active{% endif %}">
+                        <i class="bi bi-database-check"></i>
+                        <span class="link-text">Database Health</span>
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Signed-in user card -->
+            <div class="sidebar-user-card">
+                <span class="user-avatar">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
+                <div class="user-meta text-truncate">
+                    <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+                    <div class="user-role">Staff · {% if user.is_superuser %}Admin{% else %}Operator{% endif %}</div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- ==================== MAIN CONTENT ==================== -->
+        <div id="page-content-wrapper">
+            <!-- Top Navbar -->
+            <nav class="app-topbar" aria-label="Toolbar">
+                <div class="d-flex align-items-center gap-2">
+                    <button class="icon-btn d-lg-none" id="sidebarToggleMain" type="button" title="Open menu" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+                        <i class="bi bi-list" aria-hidden="true"></i>
+                    </button>
+                    <a href="{% url 'home' %}" class="icon-btn" title="Public website" aria-label="Public website">
+                        <i class="bi bi-globe2" aria-hidden="true"></i>
+                    </a>
+                    <a href="{% url 'accounting:dashboard' %}" class="fw-bold text-decoration-none ms-1 d-none d-sm-block" style="color: var(--pp-ink);">
+                        Staff Portal
+                    </a>
+
+                    <div class="ms-auto d-flex align-items-center gap-2">
+                        <!-- Global Search -->
+                        <div class="global-search-wrapper" id="global-search-wrapper">
+                            <div class="global-search-input-group">
+                                <i class="bi bi-search global-search-icon" aria-hidden="true"></i>
+                                <input type="text"
+                                   id="global-search-input"
+                                   class="form-control form-control-sm global-search-input"
+                                   placeholder="Search... (Ctrl+K)"
+                                   autocomplete="off"
+                                   spellcheck="false"
+                                   aria-label="Global search">
+                                <span id="global-search-spinner"
+                                      class="htmx-indicator spinner-border spinner-border-sm global-search-spinner" role="status"></span>
+                            </div>
+                            <div id="global-search-results" class="global-search-results"></div>
+                        </div>
+
+                        <button class="icon-btn" id="themeToggle" type="button" title="Switch theme" aria-label="Toggle dark mode">
+                            <i class="bi bi-moon-fill" id="themeIcon" aria-hidden="true"></i>
+                        </button>
+
+                        <!-- Notification Bell -->
+                        <div class="dropdown">
+                            <button class="icon-btn" type="button"
+                                    id="notificationDropdown"
+                                    data-bs-toggle="dropdown"
+                                    data-bs-auto-close="outside"
+                                    aria-expanded="false"
+                                    aria-label="Notifications"
+                                    hx-get="{% url 'accounting:notification_dropdown' %}"
+                                    hx-target="#notification-dropdown"
+                                    hx-swap="innerHTML"
+                                    hx-trigger="click">
+                                <i class="bi bi-bell" aria-hidden="true"></i>
+                                <span class="notif-badge"
+                                    id="notificationCount"
+                                    hx-get="{% url 'accounting:notification_unread_count_text' %}"
+                                    hx-trigger="every 60s"
+                                    hx-swap="innerHTML">
+                                    {% if unread_notifications %}{{ unread_notifications }}{% endif %}
+                                </span>
+                            </button>
+                            {# Filled on bell click (button below) — no background polling #}
+                            <div id="notification-dropdown" class="dropdown-menu dropdown-menu-end p-0"
+                                style="width:350px; max-width:calc(100vw - 1.25rem); max-height:400px; overflow-y:auto;">
+                                <div class="text-center py-3 text-muted">Loading…</div>
+                            </div>
+                        </div>
+
+                        <!-- User Dropdown -->
+                        <div class="dropdown">
+                            <button class="user-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="chip-avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
+                                <span class="chip-name d-none d-md-inline">{{ user.get_full_name|default:user.username }}</span>
+                                <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{% url 'accounting:company_settings' %}"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                                {% if user.is_superuser %}
+                                <li><a class="dropdown-item" href="{% url 'accounting:user_list' %}"><i class="bi bi-person-gear me-2"></i>Users &amp; Staff</a></li>
+                                <li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="bi bi-shield-lock me-2"></i>Django Admin (advanced)</a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form action="{% url 'accounting:logout' %}" method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item text-danger">
+                                            <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Page Content -->
+            <main class="container-fluid mt-3 px-3 px-lg-4" id="main-content" tabindex="-1">
+                {% block content %}{% endblock %}
+
+                <!-- Compact Footer -->
+                <footer class="app-footer border-top mt-5 pt-3 pb-2">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-1 text-center text-md-start">
+                        <small class="text-muted">
+                            &copy; {% now "Y" %} {{ company.name|default:"My Company" }}. All rights reserved.
+                        </small>
+                        <small class="text-muted dev-credit">
+                            <i class="bi bi-code-slash text-primary me-1"></i>
+                            Designed &amp; Developed by
+                            <span class="dev-credit-link fw-semibold">Manoj Badapanda</span>
+                            <span class="text-secondary mx-1">•</span>
+                            <span class="text-primary-emphasis">Full Stack Software Developer</span>
+                        </small>
+                    </div>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1060;"></div>
+
+    <!-- Main Modal -->
+    <div class="modal fade" id="mainModal" tabindex="-1" aria-labelledby="mainModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content" id="mainModalContent"></div>
+        </div>
+    </div>
+
+    <!-- Quick Add Product Modal -->
+    <div class="modal fade" id="quickAddModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content" id="quickAddModalContent">
+                <!-- HTMX content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'htmx/htmx.min.js' %}"></script>
+    <script src="{% static 'vendor/tom-select/tom-select.complete.min.js' %}"></script>
+    <script src="{% static 'js/app.js' %}"></script>
+    <script src="{% static 'js/portal-shell.js' %}" defer></script>
+    <script src="{% static 'js/analytics-beacon.js' %}" defer></script>
+    <!-- Convert Django Messages to Toasts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            {% if messages %}
+                {% for message in messages %}
+                    (function() {
+                        var level = '{{ message.tags }}';
+                        if (level === 'error') level = 'danger';
+                        var msg = '{{ message|escapejs }}';
+                        setTimeout(function() {
+                            window.showToast(level, msg);
+                        }, 100);
+                    })();
+                {% endfor %}
+            {% endif %}
+        });
+    </script>
+
+    {% block extra_js %}
+  
+    {% endblock extra_js %}
+</body>
+</html>

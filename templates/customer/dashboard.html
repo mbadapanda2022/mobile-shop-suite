@@ -1,0 +1,350 @@
+{% extends "base_customer.html" %}
+{% load static math_filters %}
+
+{% block content %}
+<div class="container-fluid px-4 py-3">
+    <!-- Header -->
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">
+                <span class="title-chip"><i class="bi bi-speedometer2" aria-hidden="true"></i></span>
+                My Dashboard
+            </h1>
+            <p class="page-sub">
+                Welcome back, <strong>{{ customer.name }}</strong>
+                {% if unread_count > 0 %}
+                    <span class="badge bg-danger ms-2">{{ unread_count }} unread notifications</span>
+                {% endif %}
+            </p>
+        </div>
+        <div class="page-actions">
+            <button class="btn btn-outline-primary"
+                    hx-get="{% url 'customer:refresh_dashboard_stats' %}"
+                    hx-target="#dashboard-stats-container"
+                    hx-swap="innerHTML"
+                    hx-indicator="#refresh-spinner">
+                <span id="refresh-spinner" class="spinner-border spinner-border-sm d-none me-1" role="status"></span>
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div id="dashboard-stats-container">
+        {% include "customer/partials/dashboard_stats.html" %}
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold">
+                    <i class="bi bi-graph-up me-2 text-primary"></i>Invoice & Payment Trend
+                </div>
+                <div class="card-body">
+                    <canvas id="invoiceChart" height="280" role="img" aria-label="Invoice and payment trend">Invoice and payment trend chart.</canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold">
+                    <i class="bi bi-pie-chart me-2 text-success"></i>Invoice Status
+                </div>
+                <div class="card-body">
+                    <canvas id="statusChart" height="280" role="img" aria-label="Invoice status summary">Invoice status summary chart.</canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold">
+                    <i class="bi bi-tools me-2 text-warning"></i>Repair Status
+                </div>
+                <div class="card-body">
+                    <canvas id="repairStatusChart" height="200" role="img" aria-label="Repair status summary">Repair status summary chart.</canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold">
+                    <i class="bi bi-clock-history me-2 text-info"></i>Recent Activity
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        <!-- ===== INVOICES ===== -->
+                        {% for invoice in recent_invoices|slice:":2" %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-receipt text-primary me-2"></i>
+                                <a href="{% url 'customer:customer_invoice_detail' invoice.id %}" class="text-decoration-none">
+                                    {{ invoice.invoice_number }}
+                                </a>
+                            </div>
+                            <div>
+                                <span class="badge {% if invoice.payment_status == 'paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                    {{ invoice.get_payment_status_display }}
+                                </span>
+                                <span class="fw-bold ms-2">₹{{ invoice.grand_total|rupee }}</span>
+                            </div>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-center text-muted py-2">No recent invoices</li>
+                        {% endfor %}
+
+                        <!-- ===== REPAIRS ===== -->
+                        {% for repair in recent_repairs|slice:":2" %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-tools text-warning me-2"></i>
+                                <a href="{% url 'customer:customer_repair_detail' repair.id %}" class="text-decoration-none">
+                                    {{ repair.job_number }}
+                                </a>
+                                <span class="text-muted ms-1">{{ repair.device_model }}</span>
+                            </div>
+                            <div>
+                                <span class="badge 
+                                    {% if repair.status == 'pending' %}bg-warning text-dark
+                                    {% elif repair.status == 'received' %}bg-secondary
+                                    {% elif repair.status == 'diagnosis' %}bg-info text-dark
+                                    {% elif repair.status == 'repairing' %}bg-warning text-dark
+                                    {% elif repair.status == 'ready' %}bg-primary
+                                    {% elif repair.status == 'delivered' %}bg-success
+                                    {% elif repair.status == 'cancelled' %}bg-danger
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ repair.get_status_display }}
+                                </span>
+                            </div>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-center text-muted py-2">No recent repairs</li>
+                        {% endfor %}
+
+                        <!-- ===== PAYMENTS ===== -->
+                        {% for payment in recent_payments|slice:":2" %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="bi bi-credit-card text-success me-2"></i>
+                                <span class="fw-bold">₹{{ payment.amount|rupee }}</span>
+                                <span class="text-muted ms-2">{{ payment.date|date:"d M Y" }}</span>
+                            </div>
+                            <div>
+                                <span class="badge bg-info">{{ payment.get_method_display }}</span>
+                                {% if payment.description %}
+                                    <small class="text-muted ms-2">{{ payment.description|truncatechars:20 }}</small>
+                                {% endif %}
+                            </div>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-center text-muted py-2">No recent payments</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card border-0">
+        <div class="card-header">
+            <i class="bi bi-lightning-charge-fill me-2 text-warning"></i>Quick Actions
+        </div>
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-6 col-md-3">
+                    <button class="quick-action qa-warning w-100"
+                            hx-get="{% url 'customer:customer_repair_create' %}"
+                            hx-target="#mainModalContent"
+                            hx-trigger="click">
+                        <i class="bi bi-tools" aria-hidden="true"></i>New Repair Request
+                    </button>
+                </div>
+                <div class="col-6 col-md-3">
+                    <a href="{% url 'customer:customer_invoices' %}" class="quick-action w-100">
+                        <i class="bi bi-receipt" aria-hidden="true"></i>View Invoices
+                    </a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <a href="{% url 'customer:customer_payments' %}" class="quick-action qa-success w-100">
+                        <i class="bi bi-credit-card" aria-hidden="true"></i>Payment History
+                    </a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <a href="{% url 'customer:customer_statement' %}" class="quick-action qa-info w-100">
+                        <i class="bi bi-file-text" aria-hidden="true"></i>My Statement
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'chart.js/chart.umd.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const chartUrl = "{% url 'customer:customer_dashboard_stats_json' %}";
+        
+        fetch(chartUrl)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.error) {
+                    console.error('Server Error:', data.error);
+                    showChartError('Error loading chart data. Please try again.');
+                    return;
+                }
+
+                // =============================================================
+                // 1. INVOICE & PAYMENT TREND (Line Chart)
+                // =============================================================
+                const ctx1 = document.getElementById('invoiceChart');
+                if (ctx1) {
+                    if (window.invoiceChartInstance) {
+                        window.invoiceChartInstance.destroy();
+                    }
+                    window.invoiceChartInstance = new Chart(ctx1, {
+                        type: 'line',
+                        data: {
+                            labels: data.labels.length ? data.labels : ['No Data'],
+                            datasets: [
+                                {
+                                    label: 'Invoices',
+                                    data: data.invoices.length ? data.invoices : [0],
+                                    borderColor: '#0f766e',
+                                    backgroundColor: 'rgba(15,118,110,0.1)',
+                                    fill: true,
+                                    tension: 0.4
+                                },
+                                {
+                                    label: 'Payments',
+                                    data: data.payments.length ? data.payments : [0],
+                                    borderColor: '#28a745',
+                                    backgroundColor: 'rgba(40,167,69,0.1)',
+                                    fill: true,
+                                    tension: 0.4
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: { legend: { position: 'top' } },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: { callback: function(value) { return '₹' + value.toLocaleString(); } }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // =============================================================
+                // 2. INVOICE STATUS (Doughnut Chart)
+                // =============================================================
+                const ctx2 = document.getElementById('statusChart');
+                if (ctx2) {
+                    if (window.statusChartInstance) {
+                        window.statusChartInstance.destroy();
+                    }
+                    if (data.status_labels.length > 0) {
+                        const colors = ['#28a745', '#ffc107', '#dc3545'];
+                        window.statusChartInstance = new Chart(ctx2, {
+                            type: 'doughnut',
+                            data: {
+                                labels: data.status_labels,
+                                datasets: [{
+                                    data: data.status_data,
+                                    backgroundColor: colors,
+                                    borderWidth: 0
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom',
+                                        labels: { font: { size: 10 } }
+                                    }
+                                }
+                            }
+                        });
+                    } else {
+                        ctx2.parentElement.innerHTML = `
+                            <div class="text-center py-4 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                <p>No invoice status data available.</p>
+                            </div>
+                        `;
+                    }
+                }
+
+                // =============================================================
+                // 3. REPAIR STATUS (Bar Chart)
+                // =============================================================
+                const ctx3 = document.getElementById('repairStatusChart');
+                if (ctx3) {
+                    if (window.repairStatusChartInstance) {
+                        window.repairStatusChartInstance.destroy();
+                    }
+                    if (data.repair_status_labels.length > 0) {
+                        const colors = ['#f59e0b', '#52666b', '#0d9488', '#b45309', '#0f766e', '#15803d', '#dc3545'];
+                        window.repairStatusChartInstance = new Chart(ctx3, {
+                            type: 'bar',
+                            data: {
+                                labels: data.repair_status_labels,
+                                datasets: [{
+                                    label: 'Repair Jobs',
+                                    data: data.repair_status_data,
+                                    backgroundColor: colors.slice(0, data.repair_status_labels.length),
+                                    borderWidth: 0
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                plugins: { legend: { display: false } },
+                                scales: {
+                                    y: {
+                                        beginAtZero: true,
+                                        ticks: { stepSize: 1 }
+                                    }
+                                }
+                            }
+                        });
+                    } else {
+                        ctx3.parentElement.innerHTML = `
+                            <div class="text-center py-4 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                <p>No repair status data available.</p>
+                            </div>
+                        `;
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching chart data:', error);
+                showChartError('Unable to load charts. Please refresh the page.');
+            });
+    });
+
+    function showChartError(message) {
+        document.querySelectorAll('.card-body canvas').forEach(canvas => {
+            canvas.parentElement.innerHTML = `
+                <div class="text-center py-4 text-danger">
+                    <i class="bi bi-exclamation-triangle fs-1 d-block mb-2"></i>
+                    <p>${message}</p>
+                </div>
+            `;
+        });
+    }
+</script>
+{% endblock %}

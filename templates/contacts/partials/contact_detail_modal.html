@@ -1,0 +1,265 @@
+<!-- templates/contacts/partials/contact_detail_modal.html -->
+<div class="modal-content">
+    <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">
+            <i class="bi bi-person-circle me-2"></i>{{ contact.name }}
+            <span class="badge bg-light text-dark ms-2">{{ contact.get_contact_type_display }}</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    </div>
+
+    <div class="modal-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="card border-0 bg-light h-100">
+                    <div class="card-body">
+                        <h6 class="fw-bold text-primary mb-3">
+                            <i class="bi bi-info-circle me-2"></i>Contact Information
+                        </h6>
+                        <table class="table table-sm mb-0">
+                            <tr><td class="text-muted" style="width:40%">Name</td><td class="fw-bold">{{ contact.name }}</td></tr>
+                            {% if contact.company_name %}
+                            <tr><td class="text-muted">Company</td><td>{{ contact.company_name }}</td></tr>
+                            {% endif %}
+                            <tr><td class="text-muted">Phone</td><td>{{ contact.phone|default:"—" }}</td></tr>
+                            <tr><td class="text-muted">Email</td><td>{{ contact.email|default:"—" }}</td></tr>
+                            <tr><td class="text-muted">GSTIN</td><td>{{ contact.gstin|default:"—" }}</td></tr>
+                            <tr><td class="text-muted">State</td><td>{{ contact.state|default:"—" }}</td></tr>
+                            {% if contact.address %}
+                            <tr><td class="text-muted">Address</td><td>{{ contact.address }}</td></tr>
+                            {% endif %}
+                            <tr><td class="text-muted">Since</td><td>{{ contact.created_at|date:"d M Y" }}</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card border-0 bg-light h-100">
+                    <div class="card-body">
+                        <h6 class="fw-bold text-success mb-3">
+                            <i class="bi bi-cash-coin me-2"></i>Balances
+                        </h6>
+                        <table class="table table-sm mb-0">
+                            <tr>
+                                <td class="text-muted">Opening Balance</td>
+                                <td class="fw-bold {% if contact.opening_balance > 0 %}text-success{% elif contact.opening_balance < 0 %}text-danger{% endif %}">
+                                    ₹{{ contact.opening_balance|rupee }}
+                                    {% if contact.opening_balance_date %}
+                                        <small class="text-muted d-block">as on {{ contact.opening_balance_date|date:"d M Y" }}</small>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Receivable</td>
+                                <td class="fw-bold {% if contact.receivable_balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    ₹{{ contact.receivable_balance|rupee }}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Payable</td>
+                                <td class="fw-bold {% if contact.payable_balance >= 0 %}text-warning{% else %}text-danger{% endif %}">
+                                    ₹{{ contact.payable_balance|rupee }}
+                                </td>
+                            </tr>
+                            <tr class="table-active">
+                                <td class="fw-bold">Net Position</td>
+                                <td class="fw-bold {% if contact.balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    ₹{{ contact.balance|rupee }}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Advance</td>
+                                <td class="fw-bold {% if contact.advance_balance >= 0 %}text-info{% else %}text-danger{% endif %}">
+                                    ₹{{ contact.advance_balance|rupee }}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h6 class="fw-bold text-dark mt-4 mb-3">
+            <i class="bi bi-graph-up me-2"></i>Activity Summary
+        </h6>
+        <div class="row g-3">
+            {% if contact.contact_type != 'vendor' %}
+            <div class="col-md-4">
+                <div class="card border-0 bg-primary bg-opacity-10 text-center h-100">
+                    <div class="card-body py-3">
+                        <small class="text-muted d-block">Invoices</small>
+                        <h4 class="mb-0 text-primary fw-bold">{{ invoice_count }}</h4>
+                        <small class="text-muted">₹{{ total_invoiced|rupee }} total</small>
+                        {% if total_due > 0 %}
+                            <br><small class="text-danger">Due: ₹{{ total_due|rupee }}</small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 bg-success bg-opacity-10 text-center h-100">
+                    <div class="card-body py-3">
+                        <small class="text-muted d-block">Repairs</small>
+                        <h4 class="mb-0 text-success fw-bold">{{ repair_count }}</h4>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if contact.contact_type != 'customer' %}
+            <div class="col-md-4">
+                <div class="card border-0 bg-warning bg-opacity-10 text-center h-100">
+                    <div class="card-body py-3">
+                        <small class="text-muted d-block">Purchases</small>
+                        <h4 class="mb-0 text-warning fw-bold">{{ purchase_count }}</h4>
+                        <small class="text-muted">₹{{ total_purchased|rupee }} total</small>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="row g-3 mt-2">
+            <div class="col-md-6">
+                <div class="card border-0 bg-info bg-opacity-10">
+                    <div class="card-body py-2">
+                        <small class="text-muted d-block">Payments Received</small>
+                        <strong class="text-success">₹{{ total_received|rupee }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card border-0 bg-danger bg-opacity-10">
+                    <div class="card-body py-2">
+                        <small class="text-muted d-block">Payments Paid</small>
+                        <strong class="text-danger">₹{{ total_paid|rupee }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h6 class="fw-bold text-dark mt-4 mb-3">
+            <i class="bi bi-person-badge me-2"></i>Portal Login Account
+        </h6>
+        {% if contact.user %}
+        <div class="card border-0 bg-success bg-opacity-10">
+            <div class="card-body py-2 small">
+                <span class="badge bg-success">Linked</span>
+                <strong class="ms-1">{{ contact.user.get_full_name|default:contact.user.username }}</strong>
+                <span class="text-muted">· {{ contact.user.email|default:contact.user.username }}</span>
+                <div class="text-muted mt-1">
+                    This customer can log in and see this record's invoices, repairs and payments.
+                </div>
+            </div>
+        </div>
+        {% elif pending_claim %}
+        <div class="card border-0 bg-warning bg-opacity-10">
+            <div class="card-body py-2 small">
+                <span class="badge bg-warning text-dark">Approval pending</span>
+                <div class="mt-1">
+                    <strong>{{ pending_claim.submitted_name }}</strong>
+                    ({{ pending_claim.submitted_email|default:pending_claim.submitted_phone_display }})
+                    signed up and matches this contact.
+                </div>
+                <div class="d-flex gap-1 mt-2">
+                    <form method="post" action="{% url 'accounting:portal_claim_resolve' pending_claim.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="approve">
+                        <input type="hidden" name="contact_id" value="{{ contact.pk }}">
+                        <button type="submit" class="btn btn-sm btn-success">
+                            <i class="bi bi-link-45deg me-1"></i>Approve &amp; link
+                        </button>
+                    </form>
+                    <a href="{% url 'accounting:portal_claims' %}" class="btn btn-sm btn-outline-secondary">
+                        Review
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card border-0 bg-light">
+            <div class="card-body py-2">
+                <div class="small text-muted mb-2">
+                    No portal login is linked. If this customer registered with a different
+                    phone or name, enter their portal email or username:
+                </div>
+                <form hx-post="{% url 'accounting:contact_portal_link' contact.pk %}"
+                      hx-target="#mainModalContent">
+                    {% csrf_token %}
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="identifier" class="form-control"
+                               placeholder="email or username" required>
+                        <button class="btn btn-outline-primary" type="submit">
+                            <i class="bi bi-link-45deg"></i> Link
+                        </button>
+                    </div>
+                </form>
+                <hr class="my-2">
+                <div class="small text-muted mb-2">
+                    Customer cannot register on their own? Create the login here —
+                    it opens directly on this record.
+                </div>
+                <button class="btn btn-sm btn-success w-100"
+                        hx-get="{% url 'accounting:contact_create_portal_login' contact.pk %}"
+                        hx-target="#mainModalContent">
+                    <i class="bi bi-person-plus me-1"></i>Create login for this customer
+                </button>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if contact.notes %}
+            <div class="mt-3">
+                <div class="card border-0 bg-light">
+                    <div class="card-body py-2">
+                        <h6 class="fw-bold text-warning mb-2">
+                            <i class="bi bi-sticky me-2"></i>Notes
+                        </h6>
+                        <p class="mb-0 small">{{ contact.notes }}</p>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="modal-footer flex-wrap gap-1">
+        <button class="btn btn-warning btn-sm"
+                hx-get="{% url 'accounting:contact_update' contact.pk %}"
+                hx-target="#mainModalContent">
+            <i class="bi bi-pencil me-1"></i>Edit
+        </button>
+
+        {% if contact.contact_type == 'both' %}
+            <a href="{% url 'accounting:combined_statement' contact.pk %}"
+               class="btn btn-primary btn-sm" target="_blank">
+                <i class="bi bi-file-earmark-text me-1"></i>Full Statement
+            </a>
+        {% elif contact.contact_type == 'customer' %}
+            <a href="{% url 'accounting:customer_statement' contact.pk %}"
+               class="btn btn-primary btn-sm" target="_blank">
+                <i class="bi bi-file-text me-1"></i>Customer Statement
+            </a>
+        {% else %}
+            <a href="{% url 'accounting:vendor_statement' contact.pk %}"
+               class="btn btn-primary btn-sm" target="_blank">
+                <i class="bi bi-file-text me-1"></i>Vendor Statement
+            </a>
+        {% endif %}
+
+        {% if contact.contact_type != 'vendor' %}
+            <a href="{% url 'accounting:repair_list' %}?customer={{ contact.pk }}"
+               class="btn btn-primary btn-sm" target="_blank">
+                <i class="bi bi-list-check me-1"></i>View Repairs
+            </a>
+
+            <button class="btn btn-success btn-sm"
+                    hx-get="{% url 'accounting:repair_create_for_contact' contact.pk %}"
+                    hx-target="#mainModalContent">
+                <i class="bi bi-tools me-1"></i>New Repair
+            </button>
+        {% endif %}
+
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+    </div>
+</div>

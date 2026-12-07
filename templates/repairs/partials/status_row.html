@@ -1,0 +1,50 @@
+<form hx-post="{% url 'accounting:update_repair_status' job.pk %}"
+      hx-target="#mainModalContent"
+      hx-swap="innerHTML"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+      id="status-form">
+    {% csrf_token %}
+
+    <div class="row g-2 align-items-center">
+        <div class="col-md-9">
+            <select name="status" class="form-select form-select-sm" required
+                    {% if not available_transitions %}disabled{% endif %}>
+                {# Only VALID next transitions — the model's state machine decides.
+                   The current status sits first as a marker. #}
+                <option value="{{ job.status }}" selected>
+                    {{ job.get_status_display }} (current)
+                </option>
+                {% for transition in available_transitions %}
+                    <option value="{{ transition.status }}">
+                        → {{ transition.label }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary btn-sm w-100"
+                    {% if not available_transitions %}disabled{% endif %}>
+                <i class="bi bi-arrow-right-circle me-1"></i>Update
+            </button>
+        </div>
+    </div>
+
+    {% if available_transitions %}
+        <small class="text-muted d-block mt-2">
+            <i class="bi bi-info-circle me-1"></i>
+            Only the valid next steps are listed. Moving ahead asks for the
+            details that go with that step.
+        </small>
+    {% else %}
+        <small class="text-muted d-block mt-2">
+            <i class="bi bi-lock me-1"></i>
+            {% if job.is_invoiced %}
+                An invoice is already raised for this job — the status is
+                locked. Deal with the invoice first.
+            {% else %}
+                {{ job.get_status_display }} is a final state — no transition
+                comes after it.
+            {% endif %}
+        </small>
+    {% endif %}
+</form>

@@ -1,0 +1,11 @@
+{% extends "error_base.html" %}
+{% block title %}400 – Bad Request{% endblock %}
+{% block error_accent %}#b45309{% endblock %}
+{% block error_code %}400{% endblock %}
+{% block error_label %}400{% endblock %}
+{% block heading %}Bad Request{% endblock %}
+{% block message %}The server could not understand this request. Please check your input and try again.{% endblock %}
+{% block actions %}
+    <button class="error-btn error-btn-primary" type="button" onclick="history.back()">Go Back</button>
+    <a class="error-btn error-btn-secondary" href="/">Back to Home</a>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base_public.html' %}
+{% load static %}
+
+{% block title %}Login – {{ company.name|default:"My Company" }}{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-head">
+            <div class="auth-logo"><i class="bi bi-laptop" aria-hidden="true"></i></div>
+            <h1>Welcome Back</h1>
+            <p>Login with Email or Phone</p>
+        </div>
+        <div class="auth-body">
+            <!-- Login form rendered directly (no HTMX loading) -->
+            {% include 'auth/partials/_login_form.html' %}
+
+            <!-- Forgot Password Link -->
+            <div class="text-end mt-3">
+                <a href="{% url 'accounting:password_reset_otp' %}" class="small fw-semibold text-decoration-none" style="color: var(--pp-brand);">
+                    <i class="bi bi-key me-1" aria-hidden="true"></i>Forgot Password?
+                </a>
+            </div>
+        </div>
+        <div class="auth-foot">
+            Don't have an account?
+            <a href="{% url 'accounting:register' %}">Create one</a>
+            <div class="mt-2">
+                <a href="{% url 'home' %}" class="small text-muted text-decoration-none">
+                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to website
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

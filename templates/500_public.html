@@ -1,0 +1,11 @@
+{% extends "error_base.html" %}
+{% block title %}500 – Server Error{% endblock %}
+{% block error_accent %}#b45309{% endblock %}
+{% block error_code %}500{% endblock %}
+{% block error_label %}500{% endblock %}
+{% block heading %}Something Went Wrong{% endblock %}
+{% block message %}We're fixing this. Please try again shortly.{% endblock %}
+{% block actions %}
+    <button class="error-btn error-btn-primary" type="button" onclick="location.reload()">Try Again</button>
+    <a class="error-btn error-btn-secondary" href="/">Back to Home</a>
+{% endblock %}

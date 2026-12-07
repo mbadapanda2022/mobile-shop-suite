@@ -1,0 +1,111 @@
+{% extends "storefront/base.html" %}
+{% block sf_title %}Shop Products{% endblock %}
+{% block sf_body %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="section-eyebrow">Our catalogue</span>
+        <h1 class="section-heading mb-1">Products for Sale</h1>
+        <p class="text-muted mb-0">Browse items, check availability and send an enquiry — we'll get back to you.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    {# ===== Sidebar filters ===== #}
+    <aside class="col-lg-3">
+        <div class="card sf-sidebar p-3 mb-3">
+            <h6 class="mb-3"><i class="bi bi-search me-1"></i> Search</h6>
+            <div class="input-group input-group-sm mb-3">
+                <input type="search" class="form-control" id="sf-q" value="{{ query }}" placeholder="Search products…">
+                <button class="btn btn-primary" id="sf-search-btn" type="button"><i class="bi bi-search"></i></button>
+            </div>
+
+            <h6 class="mb-2"><i class="bi bi-tag me-1"></i> Categories</h6>
+            <div class="list-group list-group-flush sf-cats mb-3">
+                <button type="button" class="list-group-item list-group-item-action sf-cat-btn rounded-0 {% if not active_category %}active{% endif %}" data-category="">All products</button>
+                {% for cat in categories %}
+                    <button type="button" class="list-group-item list-group-item-action sf-cat-btn rounded-0 {% if active_category == cat.id|stringformat:'s' %}active{% endif %}" data-category="{{ cat.id }}">{{ cat.name }}</button>
+                {% endfor %}
+            </div>
+
+            <h6 class="mb-2"><i class="bi bi-box-seam me-1"></i> Availability</h6>
+            <div class="sf-stock-group mb-3">
+                <div class="form-check"><input class="form-check-input sf-stock-check" type="radio" name="stock" id="stk-all" value="" {% if not active_stock %}checked{% endif %}><label class="form-check-label" for="stk-all">All</label></div>
+                <div class="form-check"><input class="form-check-input sf-stock-check" type="radio" name="stock" id="stk-in" value="in" {% if active_stock == 'in' %}checked{% endif %}><label class="form-check-label" for="stk-in">In stock only</label></div>
+                <div class="form-check"><input class="form-check-input sf-stock-check" type="radio" name="stock" id="stk-out" value="out" {% if active_stock == 'out' %}checked{% endif %}><label class="form-check-label" for="stk-out">Out of stock</label></div>
+            </div>
+
+            <h6 class="mb-2"><i class="bi bi-sort-down me-1"></i> Sort by</h6>
+            <select class="form-select form-select-sm mb-3" id="sf-sort">
+                <option value="new" {% if active_sort == 'new' %}selected{% endif %}>Newest first</option>
+                <option value="price_asc" {% if active_sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                <option value="price_desc" {% if active_sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                <option value="name" {% if active_sort == 'name' %}selected{% endif %}>Name A–Z</option>
+            </select>
+
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100" id="sf-reset">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset filters
+            </button>
+        </div>
+        <div id="sf-loading" class="htmx-indicator small text-muted"><i class="bi bi-arrow-repeat"></i> Loading…</div>
+    </aside>
+
+    {# ===== Results ===== #}
+    <div class="col-lg-9">
+        <div id="sf-results">
+            {% include "storefront/partials/_product_results.html" %}
+        </div>
+    </div>
+</div>
+{% include "storefront/partials/_enquiry_modal.html" %}
+
+<script>
+(function () {
+    function buildParams() {
+        var p = new URLSearchParams();
+        var q = document.getElementById('sf-q');
+        var s = document.getElementById('sf-sort');
+        if (q && q.value.trim()) p.set('q', q.value.trim());
+        if (s && s.value && s.value !== 'new') p.set('sort', s.value);
+        var cat = document.querySelector('.sf-cat-btn.active');
+        if (cat && cat.dataset.category) p.set('category', cat.dataset.category);
+        var stock = document.querySelector('.sf-stock-check:checked');
+        if (stock && stock.value) p.set('stock', stock.value);
+        return p;
+    }
+    function refresh(resetPage) {
+        var p = buildParams();
+        if (!resetPage) p.set('page', (new URLSearchParams(window.location.search)).get('page') || '1');
+        var url = "/shop/" + (p.toString() ? '?' + p.toString() : '');
+        if (window.htmx) {
+            htmx.ajax('GET', url, {target: '#sf-results', swap: 'innerHTML'});
+            history.pushState({}, '', url);
+        } else { window.location = url; }
+    }
+    var qTimer = null;
+    var qEl = document.getElementById('sf-q');
+    if (qEl) qEl.addEventListener('input', function () {
+        clearTimeout(qTimer); qTimer = setTimeout(function () { refresh(true); }, 350);
+    });
+    if (qEl) qEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); refresh(true); } });
+    var sBtn = document.getElementById('sf-search-btn');
+    if (sBtn) sBtn.addEventListener('click', function () { refresh(true); });
+    var sEl = document.getElementById('sf-sort');
+    if (sEl) sEl.addEventListener('change', function () { refresh(true); });
+    document.querySelectorAll('.sf-cat-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('.sf-cat-btn').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            refresh(true);
+        });
+    });
+    document.querySelectorAll('.sf-stock-check').forEach(function (chk) {
+        chk.addEventListener('change', function () { refresh(true); });
+    });
+    var reset = document.getElementById('sf-reset');
+    if (reset) reset.addEventListener('click', function () {
+        window.location = "/shop/";
+    });
+    window.addEventListener('popstate', function () { window.location.reload(); });
+})();
+</script>
+{% endblock %}

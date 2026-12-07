@@ -1,0 +1,386 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid px-4 py-3">
+
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">
+                <span class="title-chip"><i class="bi bi-people" aria-hidden="true"></i></span>
+                Website Visitors
+            </h1>
+            <p class="page-sub">Every line below is one person's visit to your website — when they came, how long they stayed, and when they left.</p>
+        </div>
+        <div class="page-actions">
+            <div class="btn-group" role="group" aria-label="Date range">
+                <a href="?days=7" class="btn btn-sm {% if days == 7 %}btn-primary{% else %}btn-outline-primary{% endif %}">Last 7 days</a>
+                <a href="?days=30" class="btn btn-sm {% if days == 30 %}btn-primary{% else %}btn-outline-primary{% endif %}">Last 30 days</a>
+                <a href="?days=90" class="btn btn-sm {% if days == 90 %}btn-primary{% else %}btn-outline-primary{% endif %}">Last 90 days</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════ SUMMARY CARDS ══════════ -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">People on the site right now</div>
+                    <div class="fs-2 fw-bold {% if active_now %}text-success{% endif %}">{{ active_now }}</div>
+                    <div class="small text-muted">visited a page in the last 5 minutes</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Visits today</div>
+                    <div class="fs-2 fw-bold">{{ today_visits }}</div>
+                    <div class="small text-muted">by {{ today_unique }} separate visitor{{ today_unique|pluralize }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Visits this week</div>
+                    <div class="fs-2 fw-bold">{{ week_visits }}</div>
+                    <div class="small text-muted">by {{ week_unique }} separate visitor{{ week_unique|pluralize }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase">Average time spent per visit</div>
+                    <div class="fs-2 fw-bold">{{ avg_duration_display }}</div>
+                    <div class="small text-muted">from arrival to leaving (this week)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <!-- ══════════ DAILY CHART ══════════ -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">Visitors each day <span class="text-muted fw-normal small">(bars = total visits, line = different people)</span></div>
+                <div class="card-body">
+                    {% if daily %}
+                    <canvas id="visitsChart" height="120" role="img" aria-label="Website visits and unique visitors by day">Website visits and unique visitors by day.</canvas>
+                    {% else %}
+                    <div class="text-muted text-center py-5">No visits recorded yet in this period.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════ MOST SEEN PAGES ══════════ -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">Pages people opened most <span class="text-muted fw-normal small">(last {{ days }} days)</span></div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 align-middle">
+                            <tbody>
+                            {% for p in top_pages %}
+                                <tr>
+                                    <td class="ps-3" title="{{ p.raw }}">{{ p.page }}</td>
+                                    <td class="pe-3 text-end text-muted small">{{ p.views }} view{{ p.views|pluralize }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td class="text-muted p-3">No page views yet.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════ HOW TO READ ══════════ -->
+    <div class="alert border-0 shadow-sm mb-3" style="background:var(--pp-brand-soft)">
+        <div class="fw-semibold mb-1"><i class="bi bi-question-circle me-1"></i>How to read the table below</div>
+        <div class="small">
+            Each row is <strong>one visit by one person</strong>.
+            <strong>Came at</strong> = when they opened your website ·
+            <strong>Left at</strong> = when we last saw them active (updates live while they browse) ·
+            <strong>Time stayed</strong> = how long the visit lasted ·
+            <strong>Pages seen</strong> = how many pages they opened ·
+            <strong>First page → last page</strong> = where they entered and what they were viewing at the end ·
+            <strong>How they found us</strong> = Google, WhatsApp, Instagram etc., or "direct" if they typed the address ·
+            <strong>Device</strong> = which browser and operating system they used.
+            The short code under "Visitor" is an anonymous number — it never shows names, phone numbers or accounts.
+        </div>
+    </div>
+
+    <!-- ══════════ VISITS TABLE ══════════ -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="fw-semibold">
+                    All visits — last {{ days }} days
+                    <span class="text-muted fw-normal small">({{ session_total }} total, {{ page_obj.paginator.per_page }} per page)</span>
+                </div>
+                <form method="post"
+                      action="{% url 'accounting:visitor_cleanup' %}"
+                      id="visitor-cleanup-form"
+                      class="d-flex flex-wrap align-items-center gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="days" value="{{ days }}">
+                    <input type="hidden" name="page" value="{{ page_obj.number }}">
+                    <input type="hidden" name="confirm_text" id="visitor-confirm-text" value="">
+
+                    <button type="submit" name="action" value="delete_selected"
+                            id="visitor-delete-selected"
+                            class="btn btn-sm btn-outline-danger"
+                            data-confirm="Delete the selected visit(s) and their page views? This cannot be undone."
+                            disabled>
+                        <i class="bi bi-trash me-1"></i>Delete selected (<span id="visitor-selected-count">0</span>)
+                    </button>
+
+                    <span class="vr d-none d-lg-inline"></span>
+
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Delete older than</span>
+                        <select name="older_days" class="form-select form-select-sm" style="width:auto;">
+                            {% for opt in clear_older_choices %}
+                            <option value="{{ opt }}">{{ opt }} days</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" name="action" value="delete_older"
+                                class="btn btn-sm btn-outline-danger"
+                                data-confirm="Delete every visit that started before this cut-off, with their page views? This cannot be undone.">
+                            <i class="bi bi-clock-history me-1"></i>Delete older
+                        </button>
+                    </div>
+
+                    <button type="submit" name="action" value="delete_all"
+                            class="btn btn-sm btn-danger"
+                            data-confirm-type="delete-all">
+                        <i class="bi bi-eraser me-1"></i>Clear all history
+                    </button>
+                </form>
+            </div>
+            <div class="small text-muted mt-2">
+                <i class="bi bi-shield-lock me-1"></i>
+                Deleting visits only removes anonymous analytics rows — invoices, payments,
+                repairs and contacts are never touched.
+                {% if cleanup_total %}
+                    Full history: {{ cleanup_total }} visit{{ cleanup_total|pluralize }}
+                    {% if oldest_visit %}since {{ oldest_visit|date:"d M Y" }}{% endif %}.
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3" style="width:36px;">
+                                <input type="checkbox" class="form-check-input" id="visitor-select-all"
+                                       aria-label="Select all visits on this page">
+                            </th>
+                            <th>Visitor<br><span class="text-muted fw-normal small">(anonymous code)</span></th>
+                            <th>Came at</th>
+                            <th>Left at</th>
+                            <th>Time stayed</th>
+                            <th>Pages seen</th>
+                            <th>First page → last page</th>
+                            <th>How they found us</th>
+                            <th>Device</th>
+                            <th style="width:44px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in session_rows %}
+                        <tr>
+                            <td class="ps-3">
+                                <input type="checkbox" class="form-check-input visitor-select"
+                                       name="ids" value="{{ row.s.pk }}"
+                                       form="visitor-cleanup-form"
+                                       aria-label="Select this visit">
+                            </td>
+                            <td><code class="small text-muted">{{ row.s.visitor_id|slice:":8" }}</code></td>
+                            <td class="small text-nowrap">{{ row.s.started_at|date:"d M Y, h:i A" }}</td>
+                            <td class="small text-nowrap">{{ row.s.last_seen_at|date:"d M Y, h:i A" }}</td>
+                            <td class="small fw-semibold">{{ row.s.duration_display }}</td>
+                            <td class="small">{{ row.s.num_pages }}</td>
+                            <td class="small">
+                                {{ row.entry }}
+                                {% if row.exit and row.exit != row.entry %}
+                                    <span class="text-muted">→</span> {{ row.exit }}
+                                {% endif %}
+                            </td>
+                            <td class="small" title="{{ row.s.referrer }}">
+                                {% if row.s.utm_source %}<span class="badge bg-info text-dark">{{ row.s.source_display }}</span>
+                                {% else %}{{ row.s.source_display }}{% endif %}
+                            </td>
+                            <td class="small text-nowrap">
+                                <i class="bi {% if row.s.device_type == 'mobile' %}bi-phone{% elif row.s.device_type == 'tablet' %}bi-tablet{% else %}bi-laptop{% endif %} me-1"></i>
+                                {{ row.s.browser }}{% if row.s.os_name %} · {{ row.s.os_name }}{% endif %}
+                            </td>
+                            <td class="pe-3 text-end">
+                                <form method="post"
+                                      action="{% url 'accounting:visitor_cleanup' %}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Delete this visit and its page views? This cannot be undone.');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_selected">
+                                    <input type="hidden" name="days" value="{{ days }}">
+                                    <input type="hidden" name="page" value="{{ page_obj.number }}">
+                                    <input type="hidden" name="ids" value="{{ row.s.pk }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger border-0"
+                                            title="Delete this visit" aria-label="Delete this visit">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="10" class="text-muted p-4 text-center">No visits yet in this period — they will appear here as people browse the site.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if page_obj.paginator.num_pages > 1 %}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-top">
+                <span class="small text-muted">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                    — visits {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ session_total }}
+                </span>
+                <div class="btn-group btn-group-sm">
+                    {% if page_obj.has_previous %}
+                        <a class="btn btn-outline-secondary"
+                           href="?days={{ days }}&page={{ page_obj.previous_page_number }}">
+                            <i class="bi bi-chevron-left"></i> Newer
+                        </a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <a class="btn btn-outline-secondary"
+                           href="?days={{ days }}&page={{ page_obj.next_page_number }}">
+                            Older <i class="bi bi-chevron-right"></i>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <p class="text-muted small mt-3 mb-4">
+        <i class="bi bi-shield-check me-1"></i>
+        This counter is fully anonymous and belongs to our own website — no Google, no outside company sees this data, and it is never linked to customer accounts, invoices or contacts.
+    </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'chart.js/chart.umd.js' %}"></script>
+<script>
+(function () {
+    'use strict';
+
+    var form = document.getElementById('visitor-cleanup-form');
+    if (!form) return;
+
+    var selectAll = document.getElementById('visitor-select-all');
+    var deleteBtn = document.getElementById('visitor-delete-selected');
+    var countEl = document.getElementById('visitor-selected-count');
+    var confirmInput = document.getElementById('visitor-confirm-text');
+
+    function boxes() {
+        return Array.prototype.slice.call(
+            document.querySelectorAll('.visitor-select'));
+    }
+
+    function syncSelection() {
+        var total = boxes().length;
+        var checked = boxes().filter(function (b) { return b.checked; }).length;
+        if (countEl) countEl.textContent = String(checked);
+        if (deleteBtn) deleteBtn.disabled = checked === 0;
+        if (selectAll) {
+            selectAll.checked = total > 0 && checked === total;
+            selectAll.indeterminate = checked > 0 && checked < total;
+        }
+    }
+
+    if (selectAll) {
+        selectAll.addEventListener('change', function () {
+            boxes().forEach(function (b) { b.checked = selectAll.checked; });
+            syncSelection();
+        });
+    }
+    boxes().forEach(function (b) {
+        b.addEventListener('change', syncSelection);
+    });
+    syncSelection();
+
+    form.addEventListener('submit', function (evt) {
+        var btn = evt.submitter || form.querySelector('button[type="submit"]');
+        var action = btn ? btn.value : '';
+        confirmInput.value = '';
+
+        if (action === 'delete_all') {
+            var typed = window.prompt(
+                'This deletes the ENTIRE visitor history (all visits and page views).\n' +
+                'Books, invoices, payments and customers are not touched.\n\n' +
+                'Type DELETE to confirm:');
+            if (typed === null) {
+                evt.preventDefault();
+                return;
+            }
+            if (typed.trim().toUpperCase() !== 'DELETE') {
+                window.alert('Nothing was deleted — you must type DELETE exactly.');
+                evt.preventDefault();
+                return;
+            }
+            confirmInput.value = typed.trim();
+            return;
+        }
+
+        var message = btn && btn.dataset ? btn.dataset.confirm : '';
+        if (message && !window.confirm(message)) {
+            evt.preventDefault();
+        }
+    });
+})();
+</script>
+{% if daily %}
+<script>
+(function () {
+    const ctx = document.getElementById('visitsChart');
+    if (!ctx || !window.Chart) return;
+    new Chart(ctx, {
+        data: {
+            labels: [{% for d in daily %}'{{ d.d|date:"d M" }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+            datasets: [
+                {
+                    type: 'bar',
+                    label: 'Visits',
+                    data: [{% for d in daily %}{{ d.visits }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                    backgroundColor: 'rgba(15,118,110,0.55)',
+                    borderRadius: 4,
+                },
+                {
+                    type: 'line',
+                    label: 'Different people',
+                    data: [{% for d in daily %}{{ d.unique }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                    borderColor: '#198754',
+                    tension: 0.3,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: 'bottom' } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

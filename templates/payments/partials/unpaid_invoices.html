@@ -1,0 +1,232 @@
+<!-- templates/payments/partials/unpaid_invoices.html -->
+{% load static %}
+
+{% if unpaid_invoices %}
+    {% if contact.advance_balance > 0 %}
+    <div class="alert alert-info py-2 small mb-2">
+        <i class="bi bi-info-circle me-1"></i>
+        {{ contact.name }} has <strong>₹{{ contact.advance_balance|rupee }} unapplied advance</strong>.
+        The "Due" below already has any applied advance deducted — this is a
+        <em>balance payment</em>, not a fresh advance. Do not re-enter the advance here.
+        Tip: apply the advance from the invoice page first for an accurate Due.
+    </div>
+    {% endif %}
+    <div class="table-responsive border rounded">
+        <table class="table table-sm table-hover align-middle mb-0 pp-sticky-last">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 110px;">Invoice #</th>
+                    <th style="width: 90px;">Date</th>
+                    <th class="text-end" style="width: 100px;">Total</th>
+                    <th class="text-end" style="width: 100px;">Due</th>
+                    <th class="text-end" style="width: 150px;">Allocate (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in unpaid_invoices %}
+                <tr>
+                    <td>
+                        <a href="{% url 'accounting:invoice_detail' inv.pk %}"
+                           target="_blank"
+                           class="fw-bold text-decoration-none">
+                            {{ inv.invoice_number }}
+                        </a>
+                    </td>
+                    <td class="text-nowrap small">{{ inv.date|date:"d M Y" }}</td>
+                    <td class="text-end">₹{{ inv.grand_total|rupee }}</td>
+                    <td class="text-end text-danger fw-bold">
+                        ₹{{ inv.balance_due|rupee }}
+                        {% if inv.existing_allocation %}
+                            <small class="d-block fw-normal text-muted">
+                                ₹{{ inv.existing_allocation|rupee }} already applied
+                            </small>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <input type="number"
+                               class="form-control form-control-sm text-end allocation-input"
+                               name="allocation_amount_{{ inv.pk }}"
+                               data-invoice-id="{{ inv.pk }}"
+                               data-balance="{{ inv.edit_available|default:inv.balance_due }}"
+                               step="0.01"
+                               min="0"
+                               max="{{ inv.edit_available|default:inv.balance_due }}"
+                               placeholder="0.00"
+                               {% if inv.has_posted_allocation %}value="{% if inv.posted_allocation %}{{ inv.posted_allocation|floatformat:2 }}{% endif %}"
+                               {% elif inv.existing_allocation %}value="{{ inv.existing_allocation|floatformat:2 }}"{% endif %}>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot class="table-light">
+                <tr>
+                    <td colspan="4" class="text-end fw-bold small">Total Allocated:</td>
+                    <td class="text-end fw-bold">
+                        ₹<span id="total-allocated">0.00</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-end small text-muted">Remaining Unallocated:</td>
+                    <td class="text-end small">
+                        <span id="remaining-unallocated" class="text-muted">0.00</span>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+        <small class="text-muted">
+            <i class="bi bi-info-circle me-1"></i>
+            Leave blank or 0 for invoices you don't want to allocate to.
+        </small>
+        <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-primary" id="btn-auto-allocate">
+                <i class="bi bi-magic me-1"></i>Auto-Allocate
+            </button>
+            <button type="button" class="btn btn-outline-secondary" id="btn-clear-allocations">
+                <i class="bi bi-x-circle me-1"></i>Clear
+            </button>
+        </div>
+    </div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ════════════════════════════════════════════════════════════
+    // Guard: bind global listeners only ONCE per page load.
+    // The partial reloads on each contact change, but form/body
+    // persist — so we must not stack listeners.
+    // ════════════════════════════════════════════════════════════
+    function getState() {
+        return {
+            inputs:        document.querySelectorAll('.allocation-input'),
+            allocatedSpan: document.getElementById('total-allocated'),
+            remainingSpan: document.getElementById('remaining-unallocated'),
+            amountInput:   document.getElementById('id_amount'),
+            discountInput: document.getElementById('id_discount_amount'),
+        };
+    }
+
+    function recalc() {
+        const s = getState();
+        let total = 0;
+
+        s.inputs.forEach(function (el) {
+            let v = parseFloat(el.value) || 0;
+            const bal = parseFloat(el.dataset.balance) || 0;
+
+            if (v > bal) { v = bal; el.value = bal.toFixed(2); }
+            if (v < 0)   { v = 0;   el.value = ''; }
+            total += v;
+        });
+
+        if (s.allocatedSpan) s.allocatedSpan.textContent = total.toFixed(2);
+
+        if (s.remainingSpan && s.amountInput) {
+            const amount   = parseFloat(s.amountInput.value) || 0;
+            const discount = parseFloat(s.discountInput ? s.discountInput.value : 0) || 0;
+            // A discount closes a bill without being cash, so the pool the
+            // allocation inputs must not exceed is amount + discount.
+            const remaining = (amount + discount) - total;
+
+            s.remainingSpan.classList.remove('text-muted', 'text-success', 'text-danger', 'fw-bold');
+
+            if (remaining < -0.01) {
+                s.remainingSpan.classList.add('text-danger', 'fw-bold');
+                s.remainingSpan.textContent = '₹' + Math.abs(remaining).toFixed(2) + ' over-allocated';
+            } else if (Math.abs(remaining) < 0.01) {
+                s.remainingSpan.classList.add('text-success', 'fw-bold');
+                s.remainingSpan.textContent = '₹0.00 (exact)';
+            } else {
+                s.remainingSpan.classList.add('text-muted');
+                s.remainingSpan.textContent = '₹' + remaining.toFixed(2) + ' unallocated';
+            }
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════
+    // One-time global bindings (delegated)
+    // ════════════════════════════════════════════════════════════
+    if (!window.__unpaidInvoicesBound) {
+        window.__unpaidInvoicesBound = true;
+
+        document.body.addEventListener('input', function (e) {
+            const t = e.target;
+            if (!t) return;
+            if (t.classList.contains('allocation-input') ||
+                t.id === 'id_amount' ||
+                t.id === 'id_discount_amount') {
+                recalc();
+            }
+        });
+
+        document.body.addEventListener('click', function (e) {
+            const t = e.target;
+            if (!t) return;
+
+            if (t.closest('#btn-auto-allocate')) {
+                const s = getState();
+                const amount   = parseFloat(s.amountInput ? s.amountInput.value : 0) || 0;
+                const discount = parseFloat(s.discountInput ? s.discountInput.value : 0) || 0;
+                let remaining = (amount + discount);
+
+                s.inputs.forEach(function (el) {
+                    const bal = parseFloat(el.dataset.balance) || 0;
+                    if (remaining <= 0) { el.value = ''; return; }
+                    const allocate = Math.min(remaining, bal);
+                    el.value = allocate.toFixed(2);
+                    remaining -= allocate;
+                });
+                recalc();
+            }
+
+            if (t.closest('#btn-clear-allocations')) {
+                const s = getState();
+                s.inputs.forEach(function (el) { el.value = ''; });
+                recalc();
+            }
+        });
+
+        // Submit guard (capture phase — runs BEFORE HTMX)
+        document.body.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!form || form.id !== 'paymentForm') return;
+
+            const s = getState();
+            const amount   = parseFloat(s.amountInput ? s.amountInput.value : 0) || 0;
+            const discount = parseFloat(s.discountInput ? s.discountInput.value : 0) || 0;
+            const settled  = amount + discount;
+
+            let total = 0;
+            s.inputs.forEach(function (el) {
+                total += parseFloat(el.value) || 0;
+            });
+
+            if (total > settled + 0.01) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                const msg = 'Total allocation (₹' + total.toFixed(2) +
+                            ') is more than this payment settles (₹' + settled.toFixed(2) +
+                            ' = amount + discount). Please adjust.';
+                if (window.showToast) {
+                    window.showToast('danger', msg);
+                } else {
+                    alert(msg);
+                }
+            }
+        }, true);
+    }
+
+    // Initial recalc for this fresh partial
+    recalc();
+})();
+</script>
+
+{% else %}
+    <div class="alert alert-light border text-center py-4 mb-0">
+        <i class="bi bi-check-circle text-success me-2 fs-5"></i>
+        <strong>{{ contact.name|default:"This customer" }}</strong> has no unpaid invoices.
+    </div>
+{% endif %}
