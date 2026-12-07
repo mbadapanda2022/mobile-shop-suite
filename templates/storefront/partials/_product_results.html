@@ -1,81 +1,240 @@
-
-{# templates/storefront/partials/_product_results.html #}
-{% if products %}
-<div class="row g-4">
-    {% for product in products %}
-    <div class="col-6 col-md-4 col-lg-3">
-        <div class="card h-100 product-card">
-            <a href="/shop/{{ product.pk }}/" class="text-decoration-none text-reset">
-                <div class="product-thumb ratio ratio-4x3 d-flex align-items-center justify-content-center">
-                    {% if product.image %}
-                        <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy">
-                    {% else %}
-                        <i class="bi bi-phone product-thumb-icon"></i>
-                    {% endif %}
-                </div>
-            </a>
-            <div class="card-body d-flex flex-column">
-                <a href="/shop/{{ product.pk }}/" class="fw-semibold text-decoration-none text-reset mb-1 product-name">{{ product.name }}</a>
-                {% if product.category %}<small class="text-muted mb-2"><i class="bi bi-tag"></i> {{ product.category.name }}</small>{% endif %}
-                <div class="mt-auto d-flex justify-content-between align-items-center">
-                    <span class="fw-bold">{{ product.selling_price|price }}</span>
-                    {% if product.current_stock > 0 %}
-                        <span class="badge bg-success-subtle text-success">In stock</span>
-                    {% else %}
-                        <span class="badge bg-danger-subtle text-danger">Out of stock</span>
-                    {% endif %}
-                </div>
-                <div class="d-grid mt-2">
-                    <button type="button" class="btn btn-sm btn-outline-primary"
-                            data-bs-toggle="modal" data-bs-target="#enquiryModal"
-                            data-product-id="{{ product.pk }}" data-product-name="{{ product.name }}"
-                            data-product-price="{{ product.selling_price }}" data-product-instock="{% if product.current_stock > 0 %}1{% else %}0{% endif %}">
-                        <i class="bi bi-chat-dots me-1"></i> Enquire
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endfor %}
-</div>
-
-{# ===== Pagination ===== #}
-{% if page_obj.paginator.num_pages > 1 %}
-<nav class="mt-4" aria-label="Product pages">
-    <ul class="pagination justify-content-center">
-        {% if page_obj.has_previous %}
-            <li class="page-item"><a class="page-link sf-page" href="#" data-page="{{ page_obj.previous_page_number }}">Previous</a></li>
-        {% else %}
-            <li class="page-item disabled"><span class="page-link">Previous</span></li>
-        {% endif %}
-        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
-        {% if page_obj.has_next %}
-            <li class="page-item"><a class="page-link sf-page" href="#" data-page="{{ page_obj.next_page_number }}">Next</a></li>
-        {% else %}
-            <li class="page-item disabled"><span class="page-link">Next</span></li>
-        {% endif %}
-    </ul>
-</nav>
-<script>
-(function(){
-    document.querySelectorAll('.sf-page').forEach(function(link){
-        link.addEventListener('click', function(e){
-            e.preventDefault();
-            var p = new URLSearchParams(window.location.search);
-            p.set('page', this.dataset.page);
-            var url = "/shop/" + (p.toString() ? '?' + p.toString() : '');
-            window.scrollTo({top: 0, behavior: 'smooth'});
-            if (window.htmx) { htmx.ajax('GET', url, {target: '#sf-results', swap: 'innerHTML'}); history.pushState({}, '', url); }
-            else { window.location = url; }
-        });
-    });
-})();
-</script>
-{% endif %}
-{% else %}
-<div class="text-center py-5">
-    <i class="bi bi-bag-x fs-1 d-block mb-2 text-muted"></i>
-    <h5>No products found</h5>
-    <p class="text-muted">Try a different search or category.</p>
-</div>
+
+
+{# templates/storefront/partials/_product_results.html #}
+
+
+{% if products %}
+
+
+<div class="row g-4">
+
+
+    {% for product in products %}
+
+
+    <div class="col-6 col-md-4 col-lg-3">
+
+
+        <div class="card h-100 product-card">
+
+
+            <a href="/shop/{{ product.pk }}/" class="text-decoration-none text-reset">
+
+
+                <div class="product-thumb ratio ratio-4x3 d-flex align-items-center justify-content-center">
+
+
+                    {% if product.image %}
+
+
+                        <img src="{{ product.image|product_image }}" class="card-img-top" alt="{{ product.name }}" loading="lazy">
+
+
+                    {% else %}
+
+
+                        <i class="bi bi-phone product-thumb-icon"></i>
+
+
+                    {% endif %}
+
+
+                </div>
+
+
+            </a>
+
+
+            <div class="card-body d-flex flex-column">
+
+
+                <a href="/shop/{{ product.pk }}/" class="fw-semibold text-decoration-none text-reset mb-1 product-name">{{ product.name }}</a>
+
+
+                {% if product.category %}<small class="text-muted mb-2"><i class="bi bi-tag"></i> {{ product.category.name }}</small>{% endif %}
+
+
+                <div class="mt-auto d-flex justify-content-between align-items-center">
+
+
+                    <span class="fw-bold">{{ product.selling_price|price }}</span>
+
+
+                    {% if product.current_stock > 0 %}
+
+
+                        <span class="badge bg-success-subtle text-success">In stock</span>
+
+
+                    {% else %}
+
+
+                        <span class="badge bg-danger-subtle text-danger">Out of stock</span>
+
+
+                    {% endif %}
+
+
+                </div>
+
+
+                <div class="d-grid mt-2">
+
+
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+
+
+                            data-bs-toggle="modal" data-bs-target="#enquiryModal"
+
+
+                            data-product-id="{{ product.pk }}" data-product-name="{{ product.name }}"
+
+
+                            data-product-price="{{ product.selling_price }}" data-product-instock="{% if product.current_stock > 0 %}1{% else %}0{% endif %}">
+
+
+                        <i class="bi bi-chat-dots me-1"></i> Enquire
+
+
+                    </button>
+
+
+                </div>
+
+
+            </div>
+
+
+        </div>
+
+
+    </div>
+
+
+    {% endfor %}
+
+
+</div>
+
+
+
+
+
+{# ===== Pagination ===== #}
+
+
+{% if page_obj.paginator.num_pages > 1 %}
+
+
+<nav class="mt-4" aria-label="Product pages">
+
+
+    <ul class="pagination justify-content-center">
+
+
+        {% if page_obj.has_previous %}
+
+
+            <li class="page-item"><a class="page-link sf-page" href="#" data-page="{{ page_obj.previous_page_number }}">Previous</a></li>
+
+
+        {% else %}
+
+
+            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+
+
+        {% endif %}
+
+
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+
+
+        {% if page_obj.has_next %}
+
+
+            <li class="page-item"><a class="page-link sf-page" href="#" data-page="{{ page_obj.next_page_number }}">Next</a></li>
+
+
+        {% else %}
+
+
+            <li class="page-item disabled"><span class="page-link">Next</span></li>
+
+
+        {% endif %}
+
+
+    </ul>
+
+
+</nav>
+
+
+<script>
+
+
+(function(){
+
+
+    document.querySelectorAll('.sf-page').forEach(function(link){
+
+
+        link.addEventListener('click', function(e){
+
+
+            e.preventDefault();
+
+
+            var p = new URLSearchParams(window.location.search);
+
+
+            p.set('page', this.dataset.page);
+
+
+            var url = "/shop/" + (p.toString() ? '?' + p.toString() : '');
+
+
+            window.scrollTo({top: 0, behavior: 'smooth'});
+
+
+            if (window.htmx) { htmx.ajax('GET', url, {target: '#sf-results', swap: 'innerHTML'}); history.pushState({}, '', url); }
+
+
+            else { window.location = url; }
+
+
+        });
+
+
+    });
+
+
+})();
+
+
+</script>
+
+
+{% endif %}
+
+
+{% else %}
+
+
+<div class="text-center py-5">
+
+
+    <i class="bi bi-bag-x fs-1 d-block mb-2 text-muted"></i>
+
+
+    <h5>No products found</h5>
+
+
+    <p class="text-muted">Try a different search or category.</p>
+
+
+</div>
+
+
 {% endif %}

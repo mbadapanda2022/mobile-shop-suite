@@ -45,7 +45,7 @@
             {% if product.image %}
 
 
-                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                <img src="{{ product.image|product_image }}" class="card-img-top" alt="{{ product.name }}">
 
 
             {% else %}
@@ -204,7 +204,7 @@
                 <div class="ratio ratio-4x3 product-thumb d-flex align-items-center justify-content-center">
 
 
-                    {% if rp.image %}<img src="{{ rp.image.url }}" class="card-img-top" alt="{{ rp.name }}">{% else %}<i class="bi bi-phone product-thumb-icon"></i>{% endif %}
+                    {% if rp.image %}<img src="{{ rp.image|product_image }}" class="card-img-top" alt="{{ rp.name }}">{% else %}<i class="bi bi-phone product-thumb-icon"></i>{% endif %}
 
 
                 </div>

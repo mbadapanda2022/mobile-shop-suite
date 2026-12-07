@@ -349,3 +349,24 @@ def number_to_words_inr(value):
 
     return ' '.join(parts) + ' Rupees Only'
 
+
+@register.filter
+def product_image(value):
+    """
+    Resolve a product image to a URL that survives a fresh clone.
+
+    Uploaded files live under MEDIA_ROOT (not committed to git). Bundled
+    demo thumbnails are mirrored into static/images/products/, so fall back
+    to the static copy when the media file is absent.
+    Usage: {{ product.image|product_image }}
+    """
+    import os
+    from django.conf import settings
+    from django.templatetags.static import static
+
+    if not value or not getattr(value, 'name', ''):
+        return ''
+    name = os.path.basename(value.name)
+    if os.path.exists(os.path.join(settings.MEDIA_ROOT, value.name)):
+        return value.url
+    return static('images/products/' + name)
