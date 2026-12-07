@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" role="img" aria-label="Mobile phones, accessories and repair service">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="55%" stop-color="#115e59"/>
+      <stop offset="100%" stop-color="#0b3b38"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+
+  <rect width="600" height="400" fill="url(#bg)"/>
+  <circle cx="470" cy="80" r="120" fill="#14b8a6" opacity="0.18" filter="url(#soft)"/>
+  <circle cx="120" cy="330" r="130" fill="#0d9488" opacity="0.16" filter="url(#soft)"/>
+
+  <g stroke="#5eead4" stroke-opacity="0.10" stroke-width="1">
+    <path d="M0 60 H600 M0 140 H600 M0 220 H600 M0 300 H600"/>
+    <path d="M60 0 V400 M180 0 V400 M300 0 V400 M420 0 V400 M540 0 V400"/>
+  </g>
+
+  <!-- main phone -->
+  <g transform="translate(196 96)">
+    <rect x="0" y="0" width="132" height="238" rx="20" fill="#0b3b38" stroke="#5eead4" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="8" y="8" width="116" height="222" rx="14" fill="url(#screen)"/>
+    <rect x="8" y="8" width="116" height="222" rx="14" fill="url(#glass)"/>
+    <rect x="50" y="16" width="32" height="6" rx="3" fill="#0b3b38" opacity="0.55"/>
+    <g fill="#0b3b38" opacity="0.30">
+      <rect x="22" y="44" width="88" height="10" rx="5"/>
+      <rect x="22" y="64" width="62" height="10" rx="5"/>
+      <rect x="22" y="96" width="88" height="52" rx="10"/>
+      <rect x="22" y="160" width="41" height="34" rx="8"/>
+      <rect x="69" y="160" width="41" height="34" rx="8"/>
+    </g>
+    <rect x="46" y="210" width="40" height="5" rx="2.5" fill="#0b3b38" opacity="0.45"/>
+  </g>
+
+  <!-- side phone -->
+  <g transform="translate(352 150) rotate(9)">
+    <rect x="0" y="0" width="104" height="186" rx="16" fill="#0b3b38" stroke="#5eead4" stroke-opacity="0.40" stroke-width="2"/>
+    <rect x="7" y="7" width="90" height="172" rx="11" fill="#134e4a"/>
+    <g fill="#5eead4" opacity="0.55">
+      <rect x="20" y="34" width="64" height="8" rx="4"/>
+      <rect x="20" y="52" width="44" height="8" rx="4"/>
+      <rect x="20" y="82" width="64" height="40" rx="8"/>
+      <rect x="20" y="134" width="64" height="8" rx="4"/>
+    </g>
+    <rect x="36" y="160" width="32" height="4" rx="2" fill="#5eead4" opacity="0.35"/>
+  </g>
+
+  <!-- accessories -->
+  <g transform="translate(96 236)">
+    <rect x="0" y="0" width="72" height="72" rx="16" fill="#0b3b38" stroke="#5eead4" stroke-opacity="0.35" stroke-width="2"/>
+    <path d="M36 14 v10" stroke="#5eead4" stroke-width="4" stroke-linecap="round"/>
+    <rect x="20" y="24" width="32" height="34" rx="7" fill="none" stroke="#5eead4" stroke-width="4"/>
+    <path d="M28 30 h4 v4 h-4 z" fill="#5eead4"/>
+  </g>
+
+  <g transform="translate(452 268)">
+    <circle cx="36" cy="36" r="36" fill="#0b3b38" stroke="#5eead4" stroke-opacity="0.35" stroke-width="2"/>
+    <path d="M22 46 a20 20 0 0 1 0-28" fill="none" stroke="#5eead4" stroke-width="4" stroke-linecap="round"/>
+    <path d="M50 26 a20 20 0 0 1 0 28" fill="none" stroke="#5eead4" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="36" cy="36" r="6" fill="#5eead4"/>
+  </g>
+
+  <g transform="translate(268 330)">
+    <rect x="0" y="0" width="64" height="20" rx="10" fill="#5eead4" opacity="0.85"/>
+    <text x="32" y="14" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#0b3b38" text-anchor="middle">IN STOCK</text>
+  </g>
+</svg>

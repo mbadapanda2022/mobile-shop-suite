@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Article placeholder">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#134e4a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#b)"/>
+  <g stroke="#5eead4" stroke-opacity="0.10" stroke-width="1">
+    <path d="M0 72 H640 M0 144 H640 M0 216 H640 M0 288 H640"/>
+    <path d="M80 0 V360 M160 0 V360 M240 0 V360 M320 0 V360 M400 0 V360 M480 0 V360 M560 0 V360"/>
+  </g>
+  <g transform="translate(272 128)" fill="none" stroke="#5eead4" stroke-opacity="0.75" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="0" width="96" height="72" rx="8"/>
+    <path d="M0 54 L28 30 L50 48 L68 34 L96 56"/>
+    <circle cx="28" cy="20" r="7"/>
+  </g>
+  <text x="320" y="238" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600" fill="#5eead4" fill-opacity="0.7" text-anchor="middle">Shree Jagannath Mobile &amp; Electronics</text>
+</svg>

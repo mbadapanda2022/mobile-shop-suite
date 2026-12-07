@@ -12,6 +12,10 @@
 <div class="row g-4">
     {# ===== Sidebar filters ===== #}
     <aside class="col-lg-3">
+        <button class="btn btn-outline-secondary w-100 d-lg-none mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#sf-filters" aria-expanded="false" aria-controls="sf-filters">
+            <i class="bi bi-funnel me-1"></i> Filters &amp; Search
+        </button>
+        <div class="collapse d-lg-block" id="sf-filters">
         <div class="card sf-sidebar p-3 mb-3">
             <h6 class="mb-3"><i class="bi bi-search me-1"></i> Search</h6>
             <div class="input-group input-group-sm mb-3">
@@ -45,6 +49,7 @@
             <button type="button" class="btn btn-sm btn-outline-secondary w-100" id="sf-reset">
                 <i class="bi bi-arrow-counterclockwise me-1"></i> Reset filters
             </button>
+        </div>
         </div>
         <div id="sf-loading" class="htmx-indicator small text-muted"><i class="bi bi-arrow-repeat"></i> Loading…</div>
     </aside>
