@@ -1286,7 +1286,7 @@ class ProductForm(forms.ModelForm):
             'name', 'hsn_code', 'category', 'unit',
             'purchase_price', 'selling_price', 'current_stock',
             'low_stock_threshold', 'tax_rate', 'is_service', 'is_active',
-            'image',
+            'image', 'description',
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
@@ -1312,6 +1312,10 @@ class ProductForm(forms.ModelForm):
                 'class': 'form-control',
                 'accept': 'image/jpeg,image/png,image/webp',
                 'id': 'id_image',
+            }),
+            'description': forms.Textarea(attrs={
+                'class': 'form-control', 'rows': 3,
+                'placeholder': 'Optional product/service description',
             }),
         }
 
