@@ -2,7 +2,7 @@ import os
 from django.core.asgi import get_asgi_application
 from whitenoise import WhiteNoise
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'computer_repair.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'mobile_shop.settings')
 
 # Load the Django ASGI application
 # Note: SSE/eventstream is deliberately not routed here — production runs

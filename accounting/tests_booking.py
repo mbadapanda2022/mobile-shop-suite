@@ -10,7 +10,7 @@ from django.http import Http404, HttpRequest
 from django.test import TestCase
 from django.urls import reverse
 
-from computer_repair.urls import _signup_closed
+from mobile_shop.urls import _signup_closed
 from .models import Contact, Notification, RepairJob
 
 

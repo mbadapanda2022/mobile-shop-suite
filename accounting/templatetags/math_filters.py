@@ -353,20 +353,58 @@ def number_to_words_inr(value):
 @register.filter
 def product_image(value):
     """
-    Resolve a product image to a URL that survives a fresh clone.
+    Resolve a product image to a URL that works on both storage backends.
 
-    Uploaded files live under MEDIA_ROOT (not committed to git). Bundled
-    demo thumbnails are mirrored into static/images/products/, so fall back
-    to the static copy when the media file is absent.
+    - Cloudinary (production, and local when credentials exist): return the
+      stored URL, upgraded to an f_auto/q_auto delivery transform so the
+      browser gets an AVIF/WebP at the right width instead of the full file.
+    - Local FileSystemStorage (dev without Cloudinary): return the media URL
+      when the file exists, else '' so the template shows its placeholder.
+
+    NOTE: MEDIA_ROOT is only defined when local storage is in use, so it must
+    never be touched unconditionally — that raised AttributeError in
+    production and blanked every product image.
     Usage: {{ product.image|product_image }}
     """
     import os
     from django.conf import settings
-    from django.templatetags.static import static
 
     if not value or not getattr(value, 'name', ''):
         return ''
-    name = os.path.basename(value.name)
-    if os.path.exists(os.path.join(settings.MEDIA_ROOT, value.name)):
-        return value.url
-    return static('images/products/' + name)
+
+    try:
+        url = value.url
+    except Exception:
+        url = ''
+
+    if not url:
+        return ''
+
+    # Cloudinary URLs: insert a delivery transform right after /upload/.
+    # f_auto -> best format the browser supports, q_auto -> perceptually
+    # tuned quality, c_limit/w_800 -> never send more pixels than we render.
+    if 'res.cloudinary.com' in url and '/upload/' in url:
+        if '/upload/f_auto' not in url:
+            url = url.replace(
+                '/upload/',
+                '/upload/f_auto,q_auto:good,c_limit,w_800/',
+                1,
+            )
+        return url
+
+    # Local storage: use the real media file when it exists.
+    # If it does not, return '' so the template's {% if %} branch shows the
+    # placeholder icon. Returning a static path here used to point at
+    # static/images/products/<name>, a folder that does not exist — so every
+    # missing image rendered as a broken-image icon instead of the fallback.
+    media_root = getattr(settings, 'MEDIA_ROOT', None)
+    if media_root:
+        try:
+            if os.path.exists(os.path.join(str(media_root), value.name)):
+                return url
+        except Exception:
+            pass
+        return ''
+
+    return url
+

@@ -20,7 +20,7 @@ _ROOT = os.path.dirname(_HERE)
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'computer_repair.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'mobile_shop.settings')
 
 import django  # noqa: E402
 django.setup()

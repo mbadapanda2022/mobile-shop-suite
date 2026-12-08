@@ -24,10 +24,11 @@
                 <div class="product-thumb ratio ratio-4x3 d-flex align-items-center justify-content-center">
 
 
-                    {% if product.image %}
+                    {% with img=product.image|product_image %}
+                    {% if img %}
 
 
-                        <img src="{{ product.image|product_image }}" class="card-img-top" alt="{{ product.name }}" loading="lazy">
+                        <img src="{{ img }}" class="card-img-top" alt="{{ product.name }}" loading="lazy">
 
 
                     {% else %}
@@ -37,6 +38,7 @@
 
 
                     {% endif %}
+                    {% endwith %}
 
 
                 </div>

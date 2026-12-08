@@ -2,9 +2,11 @@
 {% load static %}
 
 <form method="post"
+      enctype="multipart/form-data"
       action="{% if product %}{% url 'accounting:product_update' product.pk %}{% else %}{% url 'accounting:product_create' %}{% endif %}{% if filters_qs %}?{{ filters_qs }}{% endif %}"
       id="productForm"
       hx-post="{% if product %}{% url 'accounting:product_update' product.pk %}{% else %}{% url 'accounting:product_create' %}{% endif %}{% if filters_qs %}?{{ filters_qs }}{% endif %}"
+      hx-encoding="multipart/form-data"
       hx-target="#product-table-container"
       hx-swap="innerHTML"
       novalidate>
@@ -177,7 +179,51 @@
             </div>
         </div>
 
-        <!-- Row 6: Active -->
+        <!-- Row 6: Product image -->
+        <div class="row g-3 mt-3">
+            <div class="col-12">
+                <label for="id_image" class="form-label fw-semibold">
+                    <i class="bi bi-image me-1"></i>Product Image
+                </label>
+                <div class="d-flex align-items-start gap-3 flex-wrap">
+                    <div id="product-image-preview"
+                         class="border rounded d-flex align-items-center justify-content-center bg-light flex-shrink-0"
+                         style="width:110px;height:110px;overflow:hidden;">
+                        {% if product.image %}
+                            <img src="{{ product.image|product_image }}" alt="{{ product.name }}"
+                                 style="width:100%;height:100%;object-fit:cover;">
+                        {% else %}
+                            <i class="bi bi-phone text-secondary" style="font-size:2rem;"></i>
+                        {% endif %}
+                    </div>
+                    <div class="flex-grow-1" style="min-width:220px;">
+                        <input type="file" name="image" id="id_image"
+                               class="form-control {% if form.image.errors %}is-invalid{% endif %}"
+                               accept="image/jpeg,image/png,image/webp">
+                        {% if form.image.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.image.errors|join:", " }}
+                        </div>
+                        {% endif %}
+                        <div class="form-text">
+                            JPG, PNG or WebP. Auto-compressed to WebP (900&nbsp;px,
+                            ~100&nbsp;KB) so Cloudinary storage lasts.
+                        </div>
+                        {% if product.image %}
+                        <div class="form-check mt-2">
+                            <input type="checkbox" name="image-clear" id="image-clear"
+                                   class="form-check-input">
+                            <label for="image-clear" class="form-check-label small text-danger">
+                                Remove current image
+                            </label>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 7: Active -->
         <div class="row g-3 mt-3">
             <div class="col-md-12">
                 <div class="form-check form-switch">
@@ -207,6 +253,35 @@
 (function() {
     'use strict';
 
+    // Live image preview before upload
+    function initImagePreview() {
+        const input = document.getElementById('id_image');
+        const preview = document.getElementById('product-image-preview');
+        const clearBox = document.getElementById('image-clear');
+        if (!input || !preview) return;
+
+        input.addEventListener('change', function() {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (!file.type || file.type.indexOf('image/') !== 0) return;
+
+            const url = URL.createObjectURL(file);
+            preview.innerHTML = '<img src="' + url + '" alt="Preview" ' +
+                'style="width:100%;height:100%;object-fit:cover;">';
+            if (clearBox) clearBox.checked = false;
+        });
+
+        if (clearBox) {
+            clearBox.addEventListener('change', function() {
+                if (clearBox.checked) {
+                    input.value = '';
+                    preview.innerHTML =
+                        '<i class="bi bi-phone text-secondary" style="font-size:2rem;"></i>';
+                }
+            });
+        }
+    }
+
     // Service toggle — hide/disable stock fields
     function initServiceToggle() {
         const isService = document.getElementById('id_is_service');
@@ -225,10 +300,14 @@
     }
 
     // Initialize on load and after HTMX swap
-    document.addEventListener('DOMContentLoaded', initServiceToggle);
+    document.addEventListener('DOMContentLoaded', function() {
+        initServiceToggle();
+        initImagePreview();
+    });
     document.body.addEventListener('htmx:afterSwap', function(e) {
         if (e.detail.target && e.detail.target.closest('#mainModalContent')) {
             initServiceToggle();
+            initImagePreview();
         }
     });
 })();

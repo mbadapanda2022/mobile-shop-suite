@@ -1,9 +1,11 @@
 {% load static %}
 
 <form method="post"
+      enctype="multipart/form-data"
       action="{% url 'accounting:product_quick_add' %}"
       id="quickAddForm"
       hx-post="{% url 'accounting:product_quick_add' %}"
+      hx-encoding="multipart/form-data"
       hx-target="#quickAddModalContent"
       hx-swap="innerHTML"
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
@@ -192,6 +194,36 @@
                 </div>
             </div>
         </div>
+
+        <!-- Product image -->
+        <div class="row g-2 mt-1">
+            <div class="col-12">
+                <label for="id_image" class="form-label fw-semibold">
+                    <i class="bi bi-image me-1"></i>Product Image
+                    <span class="text-muted small">(optional)</span>
+                </label>
+                <div class="d-flex align-items-start gap-2 flex-wrap">
+                    <div id="quick-image-preview"
+                         class="border rounded d-flex align-items-center justify-content-center bg-light flex-shrink-0"
+                         style="width:72px;height:72px;overflow:hidden;">
+                        <i class="bi bi-phone text-secondary"></i>
+                    </div>
+                    <div class="flex-grow-1" style="min-width:180px;">
+                        <input type="file" name="image" id="id_image"
+                               class="form-control form-control-sm"
+                               accept="image/jpeg,image/png,image/webp">
+                        {% if form.image.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.image.errors|join:", " }}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">
+                            Auto-compressed to WebP (900&nbsp;px, ~100&nbsp;KB).
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="modal-footer">
@@ -208,6 +240,22 @@
 <script>
     (function () {
         'use strict';
+
+        // Live preview for the quick-add image field.
+        function initQuickImagePreview() {
+            const input = document.getElementById('id_image');
+            const preview = document.getElementById('quick-image-preview');
+            if (!input || !preview || input.dataset.previewBound === '1') return;
+            input.dataset.previewBound = '1';
+            input.addEventListener('change', function () {
+                const file = input.files && input.files[0];
+                if (!file || !file.type || file.type.indexOf('image/') !== 0) return;
+                const url = URL.createObjectURL(file);
+                preview.innerHTML = '<img src="' + url + '" alt="Preview" ' +
+                    'style="width:100%;height:100%;object-fit:cover;">';
+            });
+        }
+        initQuickImagePreview();
 
         document.body.addEventListener('htmx:beforeRequest', function (evt) {
             const elt = evt.detail.elt;

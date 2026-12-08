@@ -29,10 +29,27 @@
                     {% for product in products %}
                     <tr>
                         <td>
-                            <strong>{{ product.name }}</strong>
-                            {% if product.is_service %}
-                                <span class="badge bg-info ms-1">Service</span>
-                            {% endif %}
+                            <div class="d-flex align-items-center gap-2">
+                                {% with img=product.image|product_image %}
+                                {% if img %}
+                                <img src="{{ img }}" alt="{{ product.name }}"
+                                     class="rounded border flex-shrink-0"
+                                     style="width:38px;height:38px;object-fit:cover;"
+                                     loading="lazy">
+                                {% else %}
+                                <span class="rounded border bg-light d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                      style="width:38px;height:38px;">
+                                    <i class="bi bi-box-seam text-secondary"></i>
+                                </span>
+                                {% endif %}
+                                {% endwith %}
+                                <div>
+                                    <strong>{{ product.name }}</strong>
+                                    {% if product.is_service %}
+                                        <span class="badge bg-info ms-1">Service</span>
+                                    {% endif %}
+                                </div>
+                            </div>
                         </td>
                         <td>{{ product.category.name|default:"—" }}</td>
                         <td><code>{{ product.hsn_code|default:"—" }}</code></td>

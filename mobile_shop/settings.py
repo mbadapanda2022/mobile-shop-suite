@@ -211,6 +211,12 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
+# Always define MEDIA_ROOT/MEDIA_URL. Cloudinary ignores them, but any code
+# (or template filter) that reads them must not blow up with AttributeError
+# when the Cloudinary backend is active — that is what blanked product images.
+MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = '/media/'
+
 import cloudinary
 cloudinary.config(
     cloud_name=os.getenv('CLOUDINARY_CLOUD_NAME'),
@@ -222,6 +228,10 @@ cloudinary.config(
 # ============================================================
 # CLOUDINARY STORAGE — allow overwrite of the same filename
 # ============================================================
+# OVERWRITE=True means two uploads sharing a public_id silently replace each
+# other, so accounting/image_processor.py always generates a unique name.
+# Uploads are already compressed locally (WebP, ~100 KB) before they reach
+# Cloudinary, which is what keeps the 500 MB free tier from filling up.
 CLOUDINARY_STORAGE = {
     'CLOUD_NAME': os.getenv('CLOUDINARY_CLOUD_NAME'),
     'API_KEY': os.getenv('CLOUDINARY_API_KEY'),
@@ -379,6 +389,12 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
+    # Cookies must not travel over plain HTTP in production. Without these
+    # two, a session cookie can leak on any http:// request (check --deploy
+    # raises security.W004 / W016 for exactly this).
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
     X_FRAME_OPTIONS = 'DENY'
     REFERRER_POLICY = 'same-origin'
 else:
@@ -400,7 +416,7 @@ CSRF_FAILURE_VIEW = 'accounting.views.error_handlers.csrf_failure'
 # or without touching code set the env var
 # CSRF_TRUSTED_ORIGINS="https://site1,https://site2" (merged below).
 CSRF_TRUSTED_ORIGINS = [
-    'https://shreejagannathelectronics.onrender.com',
+    'https://srijagannathelectronics.onrender.com',
     'https://shreejagannathelectronics.in',
     'https://www.shreejagannathelectronics.in',
 ]

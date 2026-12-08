@@ -1286,6 +1286,7 @@ class ProductForm(forms.ModelForm):
             'name', 'hsn_code', 'category', 'unit',
             'purchase_price', 'selling_price', 'current_stock',
             'low_stock_threshold', 'tax_rate', 'is_service', 'is_active',
+            'image',
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
@@ -1307,10 +1308,20 @@ class ProductForm(forms.ModelForm):
             }),
             'is_service': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'image': forms.ClearableFileInput(attrs={
+                'class': 'form-control',
+                'accept': 'image/jpeg,image/png,image/webp',
+                'id': 'id_image',
+            }),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['image'].required = False
+        self.fields['image'].help_text = (
+            "JPG, PNG or WebP. Automatically converted to a compressed WebP "
+            "(900 px, about 100 KB) to keep Cloudinary storage small."
+        )
         self.fields['current_stock'].required = False
         self.fields['low_stock_threshold'].required = False
         self.fields['current_stock'].widget.attrs['placeholder'] = '0 (for service)'
@@ -1368,6 +1379,22 @@ class ProductForm(forms.ModelForm):
             raise
         except Exception:
             raise ValidationError("Enter a valid integer.")
+
+    def clean_image(self):
+        """Validate, then compress to a small WebP before it ever hits storage."""
+        image = self.cleaned_data.get('image')
+        if not image or not hasattr(image, 'name') or not image.name:
+            return image
+        # Only re-process genuinely new uploads, not the existing stored file.
+        if 'image' not in self.files:
+            return image
+
+        from .validators import validate_image_binary, validate_image_file_extension
+        from .image_processor import process_product_image
+
+        validate_image_file_extension(image)
+        validate_image_binary(image)
+        return process_product_image(image)
 
     def clean(self):
         cleaned_data = super().clean()

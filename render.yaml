@@ -1,0 +1,68 @@
+# ============================================================
+# Render Blueprint — Shree Jagannath Mobile & Electronics
+# ============================================================
+# Deploy: Render Dashboard -> New -> Blueprint -> point at this repo.
+# Every value marked `sync: false` is a secret you paste into the
+# Render dashboard (Environment tab) once; it is never committed.
+#
+# Free tier reality check:
+#   - The web service sleeps after 15 minutes with no traffic.
+#   - Supabase pauses a project after ~7 days with no activity.
+# Both are solved by the external pinger described in README-DEPLOY.md
+# hitting /health/ every 10 minutes. Nothing inside the app can prevent
+# sleep; only an external request can.
+# ============================================================
+
+services:
+  - type: web
+    name: srijagannathelectronics
+    runtime: python
+    plan: free
+    region: oregon             # free tier: Singapore is not offered
+    branch: main
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn mobile_shop.wsgi:application --threads 4 --timeout 120 --max-requests 500 --max-requests-jitter 100"
+    healthCheckPath: /health/
+    autoDeploy: true
+
+    envVars:
+      # ---- Django core ----
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true          # Render generates a strong key
+      - key: DJANGO_ALLOWED_HOSTS
+        value: "srijagannathelectronics.onrender.com,.onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://srijagannathelectronics.onrender.com"
+
+      # ---- Database (Supabase transaction pooler) ----
+      # Paste the full postgresql:// URL. Port 6543, pooler host, NOT db.<ref>.
+      - key: DATABASE_URL
+        sync: false
+
+      # ---- Cloudinary ----
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+      # ---- Superuser (created by build.sh, idempotent) ----
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+
+      # ---- Email (Brevo SMTP) ----
+      - key: BREVO_HOST_USER
+        sync: false
+      - key: BREVO_SMTP_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false

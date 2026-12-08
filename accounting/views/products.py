@@ -195,7 +195,7 @@ def product_list_print(request):
 @handle_errors(default_redirect='accounting:product_list')
 def product_create(request):
     if request.method == 'POST':
-        form = ProductForm(request.POST)
+        form = ProductForm(request.POST, request.FILES)
         if form.is_valid():
             product = form.save()
             logger.info(f"Product '{product.name}' created by {request.user.username}")
@@ -236,7 +236,7 @@ def product_create(request):
 def product_update(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == 'POST':
-        form = ProductForm(request.POST, instance=product)
+        form = ProductForm(request.POST, request.FILES, instance=product)
         if form.is_valid():
             form.save()
             logger.info(f"Product '{product.name}' updated by {request.user.username}")
@@ -547,7 +547,7 @@ def product_search(request):
 @handle_errors(default_redirect='accounting:product_list')
 def product_quick_add(request):
     if request.method == 'POST':
-        form = ProductForm(request.POST)
+        form = ProductForm(request.POST, request.FILES)
         if form.is_valid():
             product = form.save()
             return render(request, 'products/partials/product_quick_add_success.html', {
