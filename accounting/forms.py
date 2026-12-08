@@ -1399,6 +1399,7 @@ class ProductForm(forms.ModelForm):
         validate_image_file_extension(image)
         validate_image_binary(image)
         return process_product_image(image)
+    
 
     def clean(self):
         cleaned_data = super().clean()
