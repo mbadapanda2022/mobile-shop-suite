@@ -223,7 +223,27 @@
             </div>
         </div>
 
-        <!-- Row 7: Active -->
+        <!-- Row 7: Description (NEW) -->
+        <div class="row g-3 mt-3">
+            <div class="col-12">
+                <label for="id_description" class="form-label fw-semibold">
+                    <i class="bi bi-card-text me-1"></i>Description
+                </label>
+                <textarea name="description" id="id_description" rows="4"
+                          class="form-control {% if form.description.errors %}is-invalid{% endif %}"
+                          placeholder="Product details, specs, warranty info, etc.">{{ product.description|default:'' }}</textarea>
+                {% if form.description.errors %}
+                <div class="invalid-feedback d-block">
+                    {{ form.description.errors|join:", " }}
+                </div>
+                {% endif %}
+                <div class="form-text">
+                    Optional. This text will be auto-filled in the invoice/purchase line items (if they are empty) and will appear on the product detail page.
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 8: Active -->
         <div class="row g-3 mt-3">
             <div class="col-md-12">
                 <div class="form-check form-switch">
