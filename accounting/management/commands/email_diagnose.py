@@ -61,6 +61,35 @@ class Command(BaseCommand):
         self.stdout.write(self.style.MIGRATE_HEADING('\n1. CONFIGURATION'))
         self._show_config()
 
+        # The HTTPS API path has no SMTP port and no IP allowlist, so the
+        # whole TCP/AUTH probe below is meaningless for it. Report and stop.
+        if 'anymail' in settings.EMAIL_BACKEND:
+            self.stdout.write(self.style.MIGRATE_HEADING('\n2. TRANSPORT'))
+            self.stdout.write(self.style.SUCCESS(
+                '  Using the Brevo HTTPS API (port 443).\n'
+                '  No SMTP port involved, so Render\'s SMTP block and Brevo\'s\n'
+                '  IP allowlist both do not apply. This is the reliable path.'
+            ))
+            if options['send']:
+                self.stdout.write(self.style.MIGRATE_HEADING('\n3. REAL SEND'))
+                self._send_test(options['send'])
+            else:
+                self.stdout.write(
+                    '\nSkipped the real send. Re-run with '
+                    '--send you@example.com to test delivery.\n'
+                )
+            return
+
+        if settings.EMAIL_BACKEND.endswith('console.EmailBackend'):
+            self.stdout.write(self.style.MIGRATE_HEADING('\n2. TRANSPORT'))
+            self.stdout.write(self.style.WARNING(
+                '  Using the CONSOLE backend (local development).\n'
+                '  No email actually leaves this machine — OTPs are printed\n'
+                '  to the runserver output instead. That is expected locally;\n'
+                '  on Render, DEBUG must be False and BREVO_API_KEY set.'
+            ))
+            return
+
         self.stdout.write(self.style.MIGRATE_HEADING('\n2. TCP REACHABILITY'))
         working = self._probe_ports(timeout)
 
@@ -79,6 +108,8 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------
     def _show_config(self):
         from_email = get_from_email()
+        anymail = getattr(settings, 'ANYMAIL', {}) or {}
+        api_key = anymail.get('BREVO_API_KEY', '')
         rows = [
             ('EMAIL_BACKEND', settings.EMAIL_BACKEND),
             ('EMAIL_HOST', getattr(settings, 'EMAIL_HOST', '(unset)')),
@@ -88,6 +119,7 @@ class Command(BaseCommand):
             ('EMAIL_TIMEOUT', getattr(settings, 'EMAIL_TIMEOUT', '(unset)')),
             ('EMAIL_HOST_USER', getattr(settings, 'EMAIL_HOST_USER', '') or '(EMPTY!)'),
             ('SMTP key set', 'yes' if getattr(settings, 'EMAIL_HOST_PASSWORD', '') else 'NO — this alone breaks auth'),
+            ('BREVO_API_KEY set', 'yes' if api_key else 'no'),
             ('DEFAULT_FROM_EMAIL', getattr(settings, 'DEFAULT_FROM_EMAIL', '') or '(empty)'),
             ('Resolved sender', from_email or '(EMPTY — Brevo will reject the message)'),
         ]
@@ -95,7 +127,8 @@ class Command(BaseCommand):
             self.stdout.write(f'  {key:<22} {value}')
 
         port = getattr(settings, 'EMAIL_PORT', None)
-        if port in (25, 465, 587):
+        if ('smtp' in settings.EMAIL_BACKEND
+                and port in (25, 465, 587)):
             self.stdout.write(self.style.WARNING(
                 f'\n  WARNING: port {port} is blocked for outbound SMTP on '
                 f'Render FREE web services. Use 2525.'
@@ -182,14 +215,28 @@ class Command(BaseCommand):
                 '  AUTH OK — credentials accepted.'
             ))
         except smtplib.SMTPAuthenticationError as exc:
+            detail = (exc.smtp_error.decode(errors="replace")
+                      if isinstance(exc.smtp_error, bytes) else exc.smtp_error)
             self.stdout.write(self.style.ERROR(
-                f'  AUTH REJECTED — {exc.smtp_code}: '
-                f'{exc.smtp_error.decode(errors="replace") if isinstance(exc.smtp_error, bytes) else exc.smtp_error}'
+                f'  AUTH REJECTED — {exc.smtp_code}: {detail}'
             ))
-            self.stdout.write(
-                '  Brevo needs an SMTP KEY here, not an API key. '
-                'Generate one at Brevo > SMTP & API > SMTP.'
-            )
+            if 'Unauthorized IP' in str(detail):
+                self.stdout.write(self.style.ERROR(
+                    '\n  THIS IS THE "OTP NOT SENDING" CAUSE.\n'
+                    '  Brevo only accepts SMTP from allowlisted IPs, and this\n'
+                    '  host is not on the list. Render\'s egress IPs are not\n'
+                    '  stable, so allowlisting them is a losing game.\n'
+                    '\n  Fix: stop using SMTP. Create an API key in Brevo\n'
+                    '  (SMTP & API > API Keys > Generate a new API key) and\n'
+                    '  set BREVO_API_KEY in the environment. settings.py then\n'
+                    '  switches to the HTTPS API on port 443, which has no IP\n'
+                    '  allowlist and is not affected by Render\'s SMTP block.'
+                ))
+            else:
+                self.stdout.write(
+                    '  Brevo needs an SMTP KEY here, not an API key. '
+                    'Generate one at Brevo > SMTP & API > SMTP.'
+                )
         except Exception as exc:
             self.stdout.write(self.style.ERROR(
                 f'  AUTH FAILED — {type(exc).__name__}: {exc}'

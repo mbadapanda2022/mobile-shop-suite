@@ -1,4 +1,4 @@
-# Render Deployment — Shree Jagannath Mobile & Electronics
+﻿# Render Deployment — Shree Jagannath Mobile & Electronics
 
 Service URL: **https://srijagannathelectronics.onrender.com**
 
@@ -78,20 +78,25 @@ Neeche har row ek variable hai: **Key** aur **Value**.
 |---|---|
 | `PYTHON_VERSION` | `3.13.5` |
 | `DJANGO_DEBUG` | `False` |
-| `DJANGO_SECRET_KEY` | `Zs25t^_NVX%TP10!=ZYo@@iSYyB)Uk-WwA#QPn+A9iNZp*ytI8Bl%cJv+VU7i)FV` |
+| `DJANGO_SECRET_KEY` | `<generate-a-new-one>` |
 | `DJANGO_ALLOWED_HOSTS` | `srijagannathelectronics.onrender.com,.onrender.com` |
 | `CSRF_TRUSTED_ORIGINS` | `https://srijagannathelectronics.onrender.com` |
 
-`DJANGO_SECRET_KEY` upar wali freshly generated hai, is app ke liye ek hi baar
-banayi gayi hai. Ise kahin commit na karein — sirf Render dashboard me daalein.
+`DJANGO_SECRET_KEY` Render dashboard me daalein, repo me nahi. Naya banane ke liye:
+
+```powershell
+python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
+```
+
+Ek hi baar banayein aur usi ko rakhein — badalne se existing sessions invalid ho jaate hain.
 
 ### Database (Supabase — transaction pooler)
 
 | Key | Value |
 |---|---|
-| `DATABASE_URL` | `postgresql://postgres.kcexuewilnxnttcvpymd:fghx5MuQbYANCC5J@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres` |
+| `DATABASE_URL` | `postgresql://postgres.<project-ref>:<db-password>@aws-0-<region>.pooler.supabase.com:6543/postgres` |
 
-**Pooler host, port 6543.** Direct host `db.kcexuewilnxnttcvpymd.supabase.co`
+**Pooler host, port 6543.** Direct host `db.<project-ref>.supabase.co`
 IPv6-only hai aur Render pe resolve nahi hota — verified. Port 6543 transaction
 pooler hai jo prepared statements support nahi karta; `settings.py` port 6543
 dekh kar unhe khud disable kar deta hai.
@@ -101,8 +106,8 @@ dekh kar unhe khud disable kar deta hai.
 | Key | Value |
 |---|---|
 | `CLOUDINARY_CLOUD_NAME` | `srmthwd2` |
-| `CLOUDINARY_API_KEY` | `664763695513454` |
-| `CLOUDINARY_API_SECRET` | `2-VhjAMPg_1mgq9Kk8otlOAa3xg` |
+| `CLOUDINARY_API_KEY` | `<cloudinary-api-key>` |
+| `CLOUDINARY_API_SECRET` | `<cloudinary-api-secret>` |
 
 ### Superuser (build ke waqt automatically banta hai)
 
@@ -110,28 +115,39 @@ dekh kar unhe khud disable kar deta hai.
 |---|---|
 | `DJANGO_SUPERUSER_USERNAME` | `Admin` |
 | `DJANGO_SUPERUSER_EMAIL` | `admin@email.com` |
-| `DJANGO_SUPERUSER_PASSWORD` | `admin@23456` |
+| `DJANGO_SUPERUSER_PASSWORD` | `<your-superuser-password>` |
 
-### Email (Brevo SMTP)
+### Email (Brevo) — HTTPS API recommended
 
-| Key | Value |
-|---|---|
-| `BREVO_HOST_USER` | `c7262e001@smtp-brevo.com` |
-| `BREVO_SMTP_KEY` | `bsk6L6laCqJkesJ` |
-| `DEFAULT_FROM_EMAIL` | `srijagannathmobile2027@gmail.com` |
-| `EMAIL_PORT` | `2525` |
+| Key | Value | Notes |
+|---|---|---|
+| `BREVO_API_KEY` | `xkeysib-...` | **Recommended.** Brevo > SMTP & API > API Keys |
+| `BREVO_HOST_USER` | `<brevo-smtp-login>` | SMTP fallback only |
+| `BREVO_SMTP_KEY` | `<brevo-smtp-key>` | SMTP fallback only |
+| `DEFAULT_FROM_EMAIL` | `srijagannathmobile2027@gmail.com` | Verified sender in Brevo |
+| `EMAIL_PORT` | `2525` | SMTP fallback only |
 
-> **`EMAIL_PORT` = 2525 — ye sabse zaroori line hai is section me.**
+> **Sabse pehle: `BREVO_API_KEY` set karein.**
 >
-> Render ke **free** web services 26 Sept 2025 se outbound SMTP ports
-> **25, 465 aur 587 block** karte hain. Firewall packet ko reject nahi karta,
-> **drop** karta hai — matlab Django `connect()` me timeout tak baitha rehta
-> hai aur OTP chup-chaap kahin nahi jaata. Brevo ke logs me kuch nahi dikhta,
-> kyunki Brevo tak connection pahuncha hi nahi.
+> SMTP se OTP bhejne me **do alag deewarein** hain, aur dono Render pe hain:
 >
-> Brevo apne relay pe **2525** bhi sunta hai (STARTTLS ke saath), aur 2525
-> Render ki block list me nahi hai. `settings.py` default `2525` rakhta hai,
-> par Render dashboard me `EMAIL_PORT=2525` explicitly set kar dein.
+> 1. Render ke **free** web services 26 Sept 2025 se outbound SMTP ports
+>    **25, 465 aur 587 block** karte hain. Firewall packet reject nahi karta,
+>    **drop** karta hai — Django `connect()` me timeout tak baitha rehta hai.
+> 2. Brevo khud unknown IP ko reject karta hai:
+>    `525 5.7.1 Unauthorized IP address`. Brevo account me sender IP
+>    allowlist karna padta hai, aur Render ke egress IP badalte rehte hain —
+>    isliye allowlist karna bandh-gali ka kaam hai.
+>
+> **HTTPS API (port 443) pe in dono me se koi problem nahi hai** — na SMTP
+> port, na IP allowlist. `django-anymail` already installed hai. Jaise hi
+> `BREVO_API_KEY` set hoga, `settings.py` khud HTTPS API pe switch ho jaayega
+> aur SMTP ko chhuega bhi nahi. Key na ho to wo 2525 SMTP pe fallback karta hai.
+>
+> Key banane ka tarika: Brevo dashboard > **SMTP & API** > **API Keys** >
+> **Generate a new API key** (v3). Wo `xkeysib-` se shuru hoti hai. Ye SMTP
+> key (`bsk6...`) se **alag** cheez hai — SMTP key API pe 401 "Key not found"
+> deti hai, aur API key SMTP pe 525 deti hai. Dono mix na karein.
 >
 > Verify karne ke liye Render shell me:
 >
@@ -139,15 +155,39 @@ dekh kar unhe khud disable kar deta hai.
 > python manage.py email_diagnose
 > ```
 >
-> Ye config, TCP reachability (2525/587/465 teeno probe karta hai) aur SMTP
-> auth — teeno check karta hai, bina mail bheje. Asli delivery test ke liye:
+> Ye backend, config aur transport batata hai. Agar SMTP pe hain to TCP
+> reachability (2525/587/465) aur SMTP auth bhi check karta hai, bina mail
+> bheje — aur `Unauthorized IP` milne pe seedha batata hai ki API key pe
+> shift karna hai. Asli delivery test:
 >
 > ```
-> python manage.py email_diagnose --send aapka@email.com
+> python manage.py email_diagnose --send aap@email.com
 > ```
 >
-> Agar paid instance pe shift karein to `EMAIL_PORT=587` wapas chalu ho jaayega
-> (port 25 paid pe bhi blocked rehta hai).
+> Paid instance pe SMTP port 587 wapas chalu ho jaayega (port 25 paid pe bhi
+> blocked rehta hai) — par API key wala raasta phir bhi behtar hai, kyunki
+> IP allowlist ka jhanjhat khatam.
+
+### Rotation notice — ye secrets pehle commit ho chuke hain
+
+Is file me pehle asli values likhi thi, aur wo `eb94301` aur `6e16f0c` commits
+me chali gayi thi. Ab is file me sirf placeholders hain, par **git history me
+purani values abhi bhi hain**. Repo private hai to risk kam hai, public hai to
+turant rotate karein.
+
+Rotate karne ki list, priority order me:
+
+| Kya | Kahan se | Kyun |
+|---|---|---|
+| Supabase DB password | Supabase → Settings → Database → Reset password | Sabse critical — poora data |
+| `DJANGO_SECRET_KEY` | Naya generate karein (upar command) | Isse session/CSRF tokens bante hain |
+| Cloudinary API secret | Cloudinary → Settings → Security | Media delete/overwrite ho sakta hai |
+| Superuser password | Render shell: `python manage.py changepassword Admin` | `admin@23456` guess karna aasan hai |
+| Brevo SMTP key | Brevo → SMTP & API → delete + regenerate | Ab API key use ho rahi hai, iski zarurat nahi |
+
+Har rotate ke baad Render dashboard me nayi value update karein aur service
+redeploy karein. History se secrets nikalne ke liye `git filter-repo` chahiye
+hota hai — wo alag kaam hai, aur rotate karna usse zyada zaroori hai.
 
 ---
 
@@ -251,7 +291,7 @@ Do cheezein quota bachati hain:
 
 1. `https://srijagannathelectronics.onrender.com/health/` → expect
    `{"status": "ok", "database": "connected", "server": "active"}`
-2. `/login/` pe `Admin` / `admin@23456` se login
+2. `/login/` pe `Admin` / `<your-superuser-password>` se login
 3. **Products → New Product**, form bharein, photo attach karein, save
 4. Product list me thumbnail dikhna chahiye
 5. `/shop/` pe image render honi chahiye
@@ -265,6 +305,9 @@ Do cheezein quota bachati hain:
 10. **OTP test**: logout karke `/register/` se ek naya email register karein —
     OTP mail aana chahiye. Na aaye to Render shell me
     `python manage.py email_diagnose` chalayein.
+11. **Forgot password test**: `/password-reset-otp/` pe wahi email dalein —
+    OTP aana chahiye, phir naya password set karke login karein.
+    Dono OTP ek hi raaste se jaate hain, to ek chala to dusra bhi chalega.
 
 ---
 

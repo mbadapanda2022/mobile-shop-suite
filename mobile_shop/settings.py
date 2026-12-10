@@ -328,39 +328,69 @@ ACCOUNT_LOGOUT_ON_GET = False
 
 
 if not DEBUG:
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST = 'smtp-relay.brevo.com'
+    # ── TRANSPORT: Brevo HTTPS API if a key is present, else SMTP ──
+    # Two separate walls block SMTP from Render:
+    #   1. Free web services block ports 25/465/587 (since 2025-09-26).
+    #   2. Brevo itself rejects unknown IPs with
+    #      "525 5.7.1 Unauthorized IP address" unless the sender IP is
+    #      allowlisted in the Brevo account.
+    # The HTTPS API on 443 has neither problem: no SMTP port, no IP
+    # allowlist. django-anymail is already installed, so when
+    # BREVO_API_KEY is set we use it and SMTP is never touched.
+    _brevo_api_key = os.getenv('BREVO_API_KEY', '').strip()
 
-    # ── PORT 2525, NOT 587 ──────────────────────────────────────
-    # Render's FREE web services block outbound traffic to SMTP ports
-    # 25, 465 and 587 (Render changelog, live since 2025-09-26). The
-    # firewall DROPS the SYN rather than rejecting it, so Django sits
-    # in connect() until the socket times out and the OTP silently
-    # never leaves the building — which is exactly the "OTP not
-    # received" symptom. Brevo's relay also listens on 2525 with
-    # STARTTLS, and 2525 is NOT on Render's block list.
-    # Override with EMAIL_PORT if you move to a paid instance type.
-    EMAIL_PORT = int(os.getenv('EMAIL_PORT', '2525'))
-    EMAIL_USE_TLS = EMAIL_PORT != 465
-    EMAIL_USE_SSL = EMAIL_PORT == 465
+    if _brevo_api_key:
+        EMAIL_BACKEND = 'anymail.backends.brevo.EmailBackend'
+        ANYMAIL = {
+            'BREVO_API_KEY': _brevo_api_key,
+            # Anymail goes through requests; without this a hung API call
+            # blocks a Gunicorn worker indefinitely.
+            'REQUESTS_TIMEOUT': int(os.getenv('EMAIL_TIMEOUT', '15')),
+        }
+    else:
+        EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+        EMAIL_HOST = 'smtp-relay.brevo.com'
 
-    # Without a timeout a blocked port hangs a Gunicorn worker for the
-    # full TCP timeout on every signup. Fail fast instead.
-    EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '15'))
+        # ── PORT 2525, NOT 587 ──────────────────────────────────
+        # Render's FREE web services block outbound traffic to SMTP ports
+        # 25, 465 and 587. The firewall DROPS the SYN rather than
+        # rejecting it, so Django sits in connect() until the socket
+        # times out and the OTP silently never leaves the building.
+        # Brevo's relay also listens on 2525 with STARTTLS, and 2525 is
+        # NOT on Render's block list. Override with EMAIL_PORT if you
+        # move to a paid instance type.
+        EMAIL_PORT = int(os.getenv('EMAIL_PORT', '2525'))
+        EMAIL_USE_TLS = EMAIL_PORT != 465
+        EMAIL_USE_SSL = EMAIL_PORT == 465
 
-    EMAIL_HOST_USER = os.getenv('BREVO_HOST_USER', '')
-    EMAIL_HOST_PASSWORD = os.getenv('BREVO_SMTP_KEY', '')
+        # Without a timeout a blocked port hangs a Gunicorn worker for
+        # the full TCP timeout on every signup. Fail fast instead.
+        EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '15'))
+
+        EMAIL_HOST_USER = os.getenv('BREVO_HOST_USER', '')
+        EMAIL_HOST_PASSWORD = os.getenv('BREVO_SMTP_KEY', '')
+
     # Sender: if DEFAULT_FROM_EMAIL is set in env, use it; otherwise the
     # Staff Settings company email is used (accounting/utils/company_email.py).
     DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', '')
 else:
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST = 'smtp.gmail.com'
-    EMAIL_PORT = 587
-    EMAIL_USE_TLS = True
-    EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
-    EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-    DEFAULT_FROM_EMAIL = os.getenv('EMAIL_HOST_USER', '')
+    # ── LOCAL DEVELOPMENT ──────────────────────────────────────────
+    # EMAIL_HOST_PASSWORD is empty in the local .env, so the Gmail
+    # backend could never authenticate and every OTP silently failed.
+    # If no real local credentials are configured, fall back to the
+    # console backend: OTPs are printed to the runserver output, so the
+    # register / forgot-password flow is fully testable offline.
+    if os.getenv('EMAIL_HOST_USER', '') and os.getenv('EMAIL_HOST_PASSWORD', ''):
+        EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+        EMAIL_HOST = 'smtp.gmail.com'
+        EMAIL_PORT = 587
+        EMAIL_USE_TLS = True
+        EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+        EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+        DEFAULT_FROM_EMAIL = os.getenv('EMAIL_HOST_USER', '')
+    else:
+        EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+        DEFAULT_FROM_EMAIL = 'no-reply@localhost'
 
 MESSAGE_TAGS = {
     messages.DEBUG: 'secondary',
