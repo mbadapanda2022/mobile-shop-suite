@@ -148,15 +148,25 @@ def toast_only_response(toast, status=200):
 # ============================================================
 def health_check(request):
     """
-    Simple health check endpoint to keep both Render and Supabase awake.
-    Returns JSON status of database connection.
-    
-    Usage: Add to urls.py -> path('health/', health_check, name='health_check')
-    Then setup cron-job.org or similar to hit this URL every 10-15 minutes.
+    Health check endpoint that keeps BOTH Render and Supabase awake.
+
+    Why it runs a real query
+    ------------------------
+    `connections['default'].cursor()` only builds a cursor object. With
+    CONN_MAX_AGE=600 the pooled connection is reused, so no packet ever
+    reaches Postgres — and Supabase counts *queries*, not open sockets.
+    A cursor-only health check therefore looks green while the free-tier
+    database still pauses after 7 days of "inactivity".
+
+    `SELECT 1` forces an actual round trip, which is what resets the
+    Supabase inactivity clock.
+
+    Public endpoint: never leak DB error text (host/user/db fragments).
     """
     try:
-        # Try to connect to the database to ensure Supabase is awake
-        connections['default'].cursor()
+        with connections['default'].cursor() as cursor:
+            cursor.execute('SELECT 1')
+            cursor.fetchone()
         return JsonResponse({
             'status': 'ok',
             'database': 'connected',
@@ -165,8 +175,6 @@ def health_check(request):
         }, status=200)
     except OperationalError as e:
         logger.error(f"Health check failed: {e}")
-        # Public endpoint — never leak DB error text (host/user/db
-        # fragments); details go to the log only.
         return JsonResponse({
             'status': 'error',
             'database': 'disconnected',

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Audit Log{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <h3 class="mb-0"><i class="bi bi-clock-history"></i> Audit Log</h3>
+            <small class="text-muted">
+                Read-only trail of creates, updates and deletes.
+                <span class="badge bg-secondary ms-1">{{ total }}</span> entries
+            </small>
+        </div>
+        <a href="{% url 'accounting:company_settings' %}"
+           class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-gear"></i> Purge settings
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body border-bottom">
+            <form class="row g-2 align-items-end"
+                  hx-get="{% url 'accounting:audit_log_list_partial' %}"
+                  hx-target="#auditList"
+                  hx-swap="outerHTML"
+                  hx-trigger="change, keyup changed delay:400ms from:input[name='q']">
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Search</label>
+                    <input type="search" name="q" value="{{ q }}"
+                           class="form-control form-control-sm"
+                           placeholder="Model, user or object id…">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Action</label>
+                    <select name="action" class="form-select form-select-sm">
+                        <option value="">All actions</option>
+                        {% for value, label in actions %}
+                        <option value="{{ value }}"
+                            {% if selected_action == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">User ID</label>
+                    <input type="number" name="user" value="{{ selected_user }}"
+                           class="form-control form-control-sm" placeholder="Any user">
+                </div>
+                <div class="col-md-2">
+                    <button type="reset" class="btn btn-sm btn-outline-secondary w-100"
+                            onclick="this.form.reset(); htmx.trigger(this.form, 'change');">
+                        Clear
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-body p-0">
+            <div id="auditList">
+                {% include "staff/partials/_audit_list.html" %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

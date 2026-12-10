@@ -1,0 +1,103 @@
+<div id="auditList">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:170px;">When</th>
+                    <th style="width:110px;">Action</th>
+                    <th style="width:150px;">Model</th>
+                    <th style="width:90px;">Object</th>
+                    <th style="width:150px;">User</th>
+                    <th>Changes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="small text-nowrap">{{ log.timestamp|date:"d M Y, H:i" }}</td>
+                    <td>
+                        <span class="badge
+                            {% if log.action == 'CREATE' %}bg-success
+                            {% elif log.action == 'DELETE' or log.action == 'SOFT_DELETE' %}bg-danger
+                            {% elif log.action == 'RESTORE' %}bg-info
+                            {% else %}bg-primary{% endif %}">
+                            {{ log.get_action_display }}
+                        </span>
+                    </td>
+                    <td class="small">{{ log.content_type.model|default:"—" }}</td>
+                    <td class="small"><code>#{{ log.object_id }}</code></td>
+                    <td class="small">
+                        {% if log.user %}
+                            {{ log.user.get_full_name|default:log.user.username }}
+                        {% else %}
+                            <span class="text-muted">system</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">
+                        {# changes is a JSON diff; render it compactly rather
+                           than dumping raw JSON into the cell. #}
+                        {% for field, value in log.changes.items %}
+                            {% if forloop.counter <= 3 %}
+                            <span class="me-2">
+                                <strong>{{ field }}</strong>:
+                                {% if value.new is not None %}
+                                    {{ value.old|default:"—" }} → {{ value.new }}
+                                {% else %}
+                                    {{ value|truncatechars:40 }}
+                                {% endif %}
+                            </span>
+                            {% endif %}
+                        {% empty %}
+                            <span class="text-muted">—</span>
+                        {% endfor %}
+                        {% if log.changes|length > 3 %}
+                        <span class="text-muted">+{{ log.changes|length|add:"-3" }} more</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        <i class="bi bi-info-circle"></i>
+                        No audit entries match these filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="d-flex justify-content-between align-items-center px-3 py-2 border-top">
+        <small class="text-muted">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            ({{ total }} entries)
+        </small>
+        <div class="btn-group btn-group-sm">
+            {% if page_obj.has_previous %}
+            <button class="btn btn-outline-secondary"
+                    hx-get="{% url 'accounting:audit_log_list_partial' %}?page={{ page_obj.previous_page_number }}&action={{ selected_action }}&user={{ selected_user }}&q={{ q|urlencode }}"
+                    hx-target="#auditList" hx-swap="outerHTML">
+                <i class="bi bi-chevron-left"></i> Prev
+            </button>
+            {% else %}
+            <button class="btn btn-outline-secondary" disabled>
+                <i class="bi bi-chevron-left"></i> Prev
+            </button>
+            {% endif %}
+
+            {% if page_obj.has_next %}
+            <button class="btn btn-outline-secondary"
+                    hx-get="{% url 'accounting:audit_log_list_partial' %}?page={{ page_obj.next_page_number }}&action={{ selected_action }}&user={{ selected_user }}&q={{ q|urlencode }}"
+                    hx-target="#auditList" hx-swap="outerHTML">
+                Next <i class="bi bi-chevron-right"></i>
+            </button>
+            {% else %}
+            <button class="btn btn-outline-secondary" disabled>
+                Next <i class="bi bi-chevron-right"></i>
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>

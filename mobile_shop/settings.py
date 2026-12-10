@@ -330,8 +330,24 @@ ACCOUNT_LOGOUT_ON_GET = False
 if not DEBUG:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_HOST = 'smtp-relay.brevo.com'
-    EMAIL_PORT = 587
-    EMAIL_USE_TLS = True
+
+    # ── PORT 2525, NOT 587 ──────────────────────────────────────
+    # Render's FREE web services block outbound traffic to SMTP ports
+    # 25, 465 and 587 (Render changelog, live since 2025-09-26). The
+    # firewall DROPS the SYN rather than rejecting it, so Django sits
+    # in connect() until the socket times out and the OTP silently
+    # never leaves the building — which is exactly the "OTP not
+    # received" symptom. Brevo's relay also listens on 2525 with
+    # STARTTLS, and 2525 is NOT on Render's block list.
+    # Override with EMAIL_PORT if you move to a paid instance type.
+    EMAIL_PORT = int(os.getenv('EMAIL_PORT', '2525'))
+    EMAIL_USE_TLS = EMAIL_PORT != 465
+    EMAIL_USE_SSL = EMAIL_PORT == 465
+
+    # Without a timeout a blocked port hangs a Gunicorn worker for the
+    # full TCP timeout on every signup. Fail fast instead.
+    EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '15'))
+
     EMAIL_HOST_USER = os.getenv('BREVO_HOST_USER', '')
     EMAIL_HOST_PASSWORD = os.getenv('BREVO_SMTP_KEY', '')
     # Sender: if DEFAULT_FROM_EMAIL is set in env, use it; otherwise the

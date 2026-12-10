@@ -1,0 +1,57 @@
+<div id="accountGroupList">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:90px;">Code</th>
+                    <th>Name</th>
+                    <th>Parent</th>
+                    <th class="text-center" style="width:90px;">Accounts</th>
+                    <th class="text-center" style="width:90px;">Status</th>
+                    <th class="text-end" style="width:110px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in groups %}
+                <tr>
+                    <td><code>{{ g.code }}</code></td>
+                    <td>{{ g.name }}</td>
+                    <td class="text-muted small">{{ g.parent.name|default:"—" }}</td>
+                    <td class="text-center">
+                        <span class="badge bg-light text-dark">{{ g.account_count }}</span>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge {% if g.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                            {{ g.is_active|yesno:"Active,Inactive" }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary"
+                                title="Edit group"
+                                hx-get="{% url 'accounting:account_group_edit' g.pk %}"
+                                hx-target="#mainModalContent"
+                                hx-trigger="click">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger"
+                                title="Delete group"
+                                hx-delete="{% url 'accounting:account_group_delete' g.pk %}"
+                                hx-target="#accountGroupList"
+                                hx-swap="outerHTML"
+                                hx-confirm="Delete the group &quot;{{ g.name }}&quot;?">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        <i class="bi bi-info-circle"></i>
+                        No account groups yet. Add one to start building the chart.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

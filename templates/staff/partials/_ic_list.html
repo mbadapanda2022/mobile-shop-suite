@@ -1,0 +1,67 @@
+<div id="icList">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:140px;">Part No.</th>
+                    <th style="width:130px;">Manufacturer</th>
+                    <th style="width:150px;">Category</th>
+                    <th style="width:100px;">Package</th>
+                    <th class="text-center" style="width:70px;">Pins</th>
+                    <th>Summary</th>
+                    <th class="text-end" style="width:110px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for chip in chips %}
+                <tr>
+                    <td>
+                        <code>{{ chip.part_number }}</code>
+                        {% if chip.popular %}
+                        <i class="bi bi-star-fill text-warning ms-1"
+                           title="Shown as a quick pick"></i>
+                        {% endif %}
+                    </td>
+                    <td class="small">{{ chip.manufacturer|default:"—" }}</td>
+                    <td><span class="badge bg-light text-dark">{{ chip.category_display }}</span></td>
+                    <td class="small text-muted">{{ chip.package|default:"—" }}</td>
+                    <td class="text-center">{{ chip.pin_count }}</td>
+                    <td class="small">{{ chip.summary|default:"—"|truncatechars:70 }}</td>
+                    <td class="text-end">
+                        {% if chip.datasheet_url %}
+                        <a href="{{ chip.datasheet_url }}" target="_blank"
+                           rel="noopener noreferrer"
+                           class="btn btn-sm btn-outline-secondary"
+                           title="Open datasheet">
+                            <i class="bi bi-file-earmark-pdf"></i>
+                        </a>
+                        {% endif %}
+                        <button class="btn btn-sm btn-outline-primary"
+                                title="Edit IC"
+                                hx-get="{% url 'accounting:ic_edit' chip.pk %}"
+                                hx-target="#mainModalContent"
+                                hx-trigger="click">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger"
+                                title="Delete IC"
+                                hx-delete="{% url 'accounting:ic_delete' chip.pk %}"
+                                hx-target="#icList"
+                                hx-swap="outerHTML"
+                                hx-confirm="Remove {{ chip.part_number }} from the catalogue?">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        <i class="bi bi-info-circle"></i>
+                        No ICs match. Adjust the filters, or add one.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

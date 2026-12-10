@@ -8,6 +8,7 @@ from .views import order_note as order_note_view
 from .views import storage as storage_views
 from .views import upi_claims
 from .views import users as user_views
+from .views import staff_directory as directory_views
 from .views.auth import (
     unified_login_view,
     register_view,
@@ -323,6 +324,32 @@ urlpatterns = [
     path('landing/manage/services/', landing_views.manage_services, name='manage_services'),
     path('landing/manage/testimonials/', landing_views.manage_testimonials, name='manage_testimonials'),
     path('landing/manage/faqs/', landing_views.manage_faqs, name='manage_faqs'),
+
+    # ===== Staff Directory (was Django-admin only) =====
+    # Chart of Accounts
+    path('accounts/chart/', directory_views.chart_of_accounts, name='chart_of_accounts'),
+    path('accounts/groups/', directory_views.account_group_list_partial, name='account_group_list_partial'),
+    path('accounts/groups/create/', directory_views.account_group_create, name='account_group_create'),
+    path('accounts/groups/<int:pk>/edit/', directory_views.account_group_edit, name='account_group_edit'),
+    path('accounts/groups/<int:pk>/delete/', directory_views.account_group_delete, name='account_group_delete'),
+    path('accounts/list/', directory_views.account_list_partial, name='account_list_partial'),
+    path('accounts/create/', directory_views.account_create, name='account_create'),
+    path('accounts/<int:pk>/edit/', directory_views.account_edit, name='account_edit'),
+    path('accounts/<int:pk>/delete/', directory_views.account_delete, name='account_delete'),
+
+    # IC catalogue
+    path('ics/', directory_views.ic_catalogue, name='ic_catalogue'),
+    path('ics/list/', directory_views.ic_list_partial, name='ic_list_partial'),
+    path('ics/create/', directory_views.ic_create, name='ic_create'),
+    path('ics/<int:pk>/edit/', directory_views.ic_edit, name='ic_edit'),
+    path('ics/<int:pk>/delete/', directory_views.ic_delete, name='ic_delete'),
+
+    # Audit log (read-only)
+    path('audit-log/', directory_views.audit_log, name='audit_log'),
+    path('audit-log/list/', directory_views.audit_log_list_partial, name='audit_log_list_partial'),
+
+    # Notification preferences (per signed-in user)
+    path('notification-preferences/', directory_views.notification_preferences, name='notification_preferences'),
 
     # ===== Global Search =====
     path('search/', global_search, name='global_search'),

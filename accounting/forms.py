@@ -18,6 +18,7 @@ from django.utils import timezone
 from .templatetags.math_filters import rupee
 from .models import (
     Account,
+    AccountGroup,
     BankAccount,
     BankTransaction,
     BlogCategory,
@@ -27,8 +28,10 @@ from .models import (
     Contact,
     ContactMessage,
     FAQ,
+    IcChip,
     Invoice,
     InvoiceItem,
+    NotificationPreference,
     Payment,
     Product,
     ProductCategory,
@@ -3250,3 +3253,150 @@ class ContraForm(forms.Form):
                 'Withdraw less.',
             )
         return cleaned_data
+
+
+# ============================================================
+# STAFF DIRECTORY FORMS — Chart of Accounts, ICs, Preferences
+# ------------------------------------------------------------
+# These back the staff dashboard screens that previously existed only
+# inside the Django admin. Same widget factories as everything else.
+# ============================================================
+
+class AccountGroupForm(forms.ModelForm):
+    class Meta:
+        model = AccountGroup
+        fields = ['code', 'name', 'parent', 'is_active']
+        widgets = {
+            'code': BS_TEXT(maxlength=10),
+            'name': BS_TEXT(maxlength=100),
+            'parent': BS_SELECT(),
+            'is_active': BS_CHECKBOX(),
+        }
+
+    def clean_code(self):
+        code = (self.cleaned_data.get('code') or '').strip()
+        if not code.isalnum():
+            raise ValidationError('Code must be letters and digits only (e.g. 1, 2, 10).')
+        return code
+
+    def clean(self):
+        cleaned = super().clean()
+        parent = cleaned.get('parent')
+        if parent and self.instance.pk and parent.pk == self.instance.pk:
+            self.add_error('parent', 'A group cannot be its own parent.')
+        return cleaned
+
+
+class AccountForm(forms.ModelForm):
+    class Meta:
+        model = Account
+        fields = ['code', 'name', 'account_type', 'group', 'parent',
+                  'default_tax_rate', 'is_active']
+        widgets = {
+            'code': BS_TEXT(maxlength=20),
+            'name': BS_TEXT(maxlength=100),
+            'account_type': BS_SELECT(),
+            'group': BS_SELECT(),
+            'parent': BS_SELECT(),
+            'default_tax_rate': forms.NumberInput(
+                attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'is_active': BS_CHECKBOX(),
+        }
+
+    def clean_code(self):
+        code = (self.cleaned_data.get('code') or '').strip()
+        if not code:
+            raise ValidationError('Code is required.')
+        return code
+
+    def clean(self):
+        cleaned = super().clean()
+        parent = cleaned.get('parent')
+        if parent and self.instance.pk and parent.pk == self.instance.pk:
+            self.add_error('parent', 'An account cannot be its own parent.')
+        return cleaned
+
+
+class IcChipForm(forms.ModelForm):
+    class Meta:
+        model = IcChip
+        fields = ['part_number', 'manufacturer', 'category', 'package',
+                  'pin_count', 'summary', 'bench_note', 'datasheet_url',
+                  'popular']
+        widgets = {
+            'part_number': BS_TEXT(maxlength=60),
+            'manufacturer': BS_TEXT(maxlength=60),
+            'category': BS_SELECT(),
+            'package': BS_TEXT(maxlength=30),
+            'pin_count': forms.NumberInput(
+                attrs={'class': 'form-control', 'min': '1', 'max': '128'}),
+            'summary': BS_TEXT(maxlength=160),
+            'bench_note': BS_TEXTAREA(rows=3),
+            'datasheet_url': forms.URLInput(attrs={'class': 'form-control'}),
+            'popular': BS_CHECKBOX(),
+        }
+
+    def clean_part_number(self):
+        part = (self.cleaned_data.get('part_number') or '').strip()
+        if not part:
+            raise ValidationError('Part number is required.')
+        # norm_part is what search matches on; the model sets it in save(),
+        # so a duplicate check has to normalise the same way.
+        from .models import normalize_ic_code
+        norm = normalize_ic_code(part)
+        clash = IcChip.objects.filter(norm_part=norm)
+        if self.instance.pk:
+            clash = clash.exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise ValidationError(
+                f'"{part}" is already in the catalogue as '
+                f'"{clash.first().part_number}".'
+            )
+        return part
+
+
+class NotificationPreferenceForm(forms.ModelForm):
+    """Per-user notification settings.
+
+    `categories` is a JSONField keyed by notification category, so the
+    checkboxes are built dynamically and folded back into a dict on save.
+    """
+
+    CATEGORY_CHOICES = [
+        ('repairs', 'Repair status changes'),
+        ('sales', 'New sales and invoices'),
+        ('purchases', 'Purchases and vendor bills'),
+        ('payments', 'Payments received'),
+        ('stock', 'Low stock alerts'),
+        ('system', 'System and security notices'),
+    ]
+
+    category_flags = forms.MultipleChoiceField(
+        choices=CATEGORY_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple(
+            attrs={'class': 'form-check-input'}),
+        label='Notify me about',
+    )
+
+    class Meta:
+        model = NotificationPreference
+        fields = ['email_enabled']
+        widgets = {'email_enabled': BS_CHECKBOX()}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and isinstance(self.instance.categories, dict):
+            self.fields['category_flags'].initial = [
+                key for key, enabled in self.instance.categories.items() if enabled
+            ]
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        selected = set(self.cleaned_data.get('category_flags') or [])
+        instance.categories = {
+            key: (key in selected) for key, _label in self.CATEGORY_CHOICES
+        }
+        if commit:
+            instance.save()
+        return instance

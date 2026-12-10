@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Notification Preferences{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="mb-0"><i class="bi bi-sliders"></i> Notification Preferences</h3>
+                    <small class="text-muted">
+                        What you get told about, and whether it also goes to email.
+                    </small>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <form hx-post="{% url 'accounting:notification_preferences' %}"
+                          hx-target="#prefsResult"
+                          hx-swap="innerHTML">
+
+                        {% csrf_token %}
+
+                        <!-- Email toggle -->
+                        <div class="form-check form-switch mb-4">
+                            {{ form.email_enabled }}
+                            <label class="form-check-label fw-bold ms-2"
+                                   for="{{ form.email_enabled.id_for_label }}">
+                                Also send these by email
+                            </label>
+                            <div class="form-text">
+                                In-app notifications always appear in the bell menu.
+                                This switch controls the email copy.
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Categories -->
+                        <label class="form-label fw-bold mb-2">Notify me about</label>
+                        {% for checkbox in form.category_flags %}
+                        <div class="form-check mb-2">
+                            {{ checkbox.tag }}
+                            <label class="form-check-label"
+                                   for="{{ checkbox.id_for_label }}">
+                                {{ checkbox.choice_label }}
+                            </label>
+                        </div>
+                        {% endfor %}
+
+                        {% for error in form.category_flags.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+
+                        <div id="prefsResult" class="mt-3"></div>
+
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i> Save Preferences
+                            </button>
+                            <a href="{% url 'accounting:notification_list' %}"
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-bell"></i> View Notifications
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -119,6 +119,35 @@ dekh kar unhe khud disable kar deta hai.
 | `BREVO_HOST_USER` | `c7262e001@smtp-brevo.com` |
 | `BREVO_SMTP_KEY` | `bsk6L6laCqJkesJ` |
 | `DEFAULT_FROM_EMAIL` | `srijagannathmobile2027@gmail.com` |
+| `EMAIL_PORT` | `2525` |
+
+> **`EMAIL_PORT` = 2525 — ye sabse zaroori line hai is section me.**
+>
+> Render ke **free** web services 26 Sept 2025 se outbound SMTP ports
+> **25, 465 aur 587 block** karte hain. Firewall packet ko reject nahi karta,
+> **drop** karta hai — matlab Django `connect()` me timeout tak baitha rehta
+> hai aur OTP chup-chaap kahin nahi jaata. Brevo ke logs me kuch nahi dikhta,
+> kyunki Brevo tak connection pahuncha hi nahi.
+>
+> Brevo apne relay pe **2525** bhi sunta hai (STARTTLS ke saath), aur 2525
+> Render ki block list me nahi hai. `settings.py` default `2525` rakhta hai,
+> par Render dashboard me `EMAIL_PORT=2525` explicitly set kar dein.
+>
+> Verify karne ke liye Render shell me:
+>
+> ```
+> python manage.py email_diagnose
+> ```
+>
+> Ye config, TCP reachability (2525/587/465 teeno probe karta hai) aur SMTP
+> auth — teeno check karta hai, bina mail bheje. Asli delivery test ke liye:
+>
+> ```
+> python manage.py email_diagnose --send aapka@email.com
+> ```
+>
+> Agar paid instance pe shift karein to `EMAIL_PORT=587` wapas chalu ho jaayega
+> (port 25 paid pe bhi blocked rehta hai).
 
 ---
 
@@ -145,9 +174,32 @@ soya hua process khud ko jaga nahi sakta.
 | Render free web service | 15 min bina traffic | koi bhi HTTP request |
 | Supabase free project | ~7 din bina activity | koi bhi DB query |
 
-`/health/` public hai aur asli `SELECT` chalata hai, to **ek request dono ko jaga deti hai**.
+`/health/` public hai aur asli `SELECT 1` chalata hai, to **ek request dono ko jaga deti hai**.
 
-### cron-job.org (free)
+> **`/health/` pehle cursor bana ke chhod deta tha** (`connections['default'].cursor()`),
+> jo `CONN_MAX_AGE=600` ke saath pooled connection reuse karta hai — koi query
+> Postgres tak jaati hi nahi thi. Supabase **queries** count karta hai, open
+> socket nahi. Isliye health check hara dikhta tha par database phir bhi pause
+> ho jaata tha. Ab `SELECT 1` chalta hai, jo asli round trip force karta hai.
+
+### GitHub Actions (recommended — repo me hi hai)
+
+`.github/workflows/keep-alive.yml` har 10 minute me `/health/` ping karta hai.
+Koi third-party account nahi, koi signup nahi — Actions tab me history dikhti hai.
+
+Chalane ke liye:
+
+1. Repo ko GitHub pe push karein (workflow file ke saath).
+2. **Settings → Secrets and variables → Actions → Variables** me
+   `APP_BASE_URL` add karein (ya workflow file me fallback URL edit kar dein).
+3. **Actions** tab → *keep-alive* → **Run workflow** se ek baar manually test karein.
+
+> **Private repo ho to dhyan dein:** 10-minute cron = ~4,320 runs/month, jo
+> 2,000 free Actions minutes ko cross kar jaata hai. Us case me cron ko
+> `*/14 * * * *` kar dein (Render ka sleep window 15 min hai, to 14 safe hai),
+> ya repo public kar dein.
+
+### cron-job.org (backup, free)
 
 1. https://cron-job.org pe signup (free, card nahi)
 2. **Create cronjob**:
@@ -163,7 +215,7 @@ soya hua process khud ko jaga nahi sakta.
 2. Type `HTTP(s)`, URL `https://srijagannathelectronics.onrender.com/health/`
 3. Interval **5 minutes**, email alerts on.
 
-Ek hi kaafi hai. Dono laga dein to redundancy.
+GitHub Actions already laga hua hai to ye do optional redundancy hain. Ek hi kaafi hai.
 
 ### Free tier limits
 
@@ -205,3 +257,39 @@ Do cheezein quota bachati hain:
 5. `/shop/` pe image render honi chahiye
 6. Cloudinary console me asset `.webp` ho, `products/` ke neeche, ~150 KB se kam
 7. Wahi product dobara edit karke **nayi image** daalein — 500 error nahi aana chahiye
+8. **Staff sidebar** me naye entries dikhne chahiye: Content → Landing Page
+   (Services / Testimonials / FAQs), aur System → Chart of Accounts, IC
+   Catalogue, Notification Prefs, Audit Log
+9. **Chart of Accounts** kholen — group add karein, account add karein,
+   delete karein. Sab bina page reload ke hona chahiye (HTMX)
+10. **OTP test**: logout karke `/register/` se ek naya email register karein —
+    OTP mail aana chahiye. Na aaye to Render shell me
+    `python manage.py email_diagnose` chalayein.
+
+---
+
+## 7. Staff dashboard — ab admin panel ki zarurat nahi
+
+Pehle ye cheezein sirf `/admin/` me thi. Ab inka apna staff screen hai,
+usi HTMX pattern pe jaisa baaki dashboard hai (list swap, modal form,
+toast, bina reload).
+
+| Screen | URL | Kya kar sakte hain |
+|---|---|---|
+| Chart of Accounts | `/accounts/chart/` | Account groups + accounts add/edit/delete, search + filter |
+| IC Catalogue | `/ics/` | Part number, package, bench note add/edit/delete, datasheet link |
+| Audit Log | `/audit-log/` | Read-only trail, action/user/text filter, pagination |
+| Notification Prefs | `/notification-preferences/` | Per-user email toggle + category checkboxes |
+| Landing: Services | `/landing/manage/services/` | Pehle se tha, ab sidebar me entry hai |
+| Landing: Testimonials | `/landing/manage/testimonials/` | Pehle se tha, ab sidebar me entry hai |
+| Landing: FAQs | `/landing/manage/faqs/` | Pehle se tha, ab sidebar me entry hai |
+
+Safety guards jo deliberately daale gaye hain:
+
+- **System accounts delete nahi hote** — ledger sync inhe use karta hai.
+  Delete button hi nahi dikhta, aur server side bhi refuse karta hai.
+- **Group delete block** ho jaata hai agar usme accounts hain (`on_delete=PROTECT`),
+  aur toast me batata hai kitne hain.
+- **IC duplicate reject** — `norm_part` pe check, to `UC3842N` aur `uc 3842 n`
+  ek hi maane jaate hain.
+- **Account delete** ledger entries hone pe block hota hai, toast ke saath.

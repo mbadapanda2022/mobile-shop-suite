@@ -250,6 +250,26 @@
                         <span class="link-text">Blog</span>
                     </a>
                 </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle {% if 'landing' in request.path %}active{% endif %}"
+                    href="#" role="button" data-bs-toggle="collapse" data-bs-target="#landingSubmenu"
+                    aria-expanded="{% if 'landing' in request.path %}true{% else %}false{% endif %}">
+                        <i class="bi bi-window-stack"></i>
+                        <span class="link-text">Landing Page</span>
+                    </a>
+                    <ul class="collapse list-unstyled ps-4 {% if 'landing' in request.path %}show{% endif %}"
+                        id="landingSubmenu">
+                        <li><a href="{% url 'accounting:manage_services' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'manage_services' %}active{% endif %}">
+                            <i class="bi bi-tools me-2"></i>Services
+                        </a></li>
+                        <li><a href="{% url 'accounting:manage_testimonials' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'manage_testimonials' %}active{% endif %}">
+                            <i class="bi bi-chat-quote me-2"></i>Testimonials
+                        </a></li>
+                        <li><a href="{% url 'accounting:manage_faqs' %}" class="nav-link sub-link {% if request.resolver_match.url_name == 'manage_faqs' %}active{% endif %}">
+                            <i class="bi bi-question-circle me-2"></i>FAQs
+                        </a></li>
+                    </ul>
+                </li>
 
                 <li class="nav-section-label">System</li>
                 <li>
@@ -260,10 +280,38 @@
                     </a>
                 </li>
                 <li>
+                    <a href="{% url 'accounting:chart_of_accounts' %}"
+                    class="nav-link {% if 'accounts/chart' in request.path %}active{% endif %}">
+                        <i class="bi bi-diagram-3"></i>
+                        <span class="link-text">Chart of Accounts</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:ic_catalogue' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'ic_catalogue' %}active{% endif %}">
+                        <i class="bi bi-cpu"></i>
+                        <span class="link-text">IC Catalogue</span>
+                    </a>
+                </li>
+                <li>
                     <a href="{% url 'accounting:company_settings' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'company_settings' or 'settings' in request.path %}active{% endif %}">
                         <i class="bi bi-gear"></i>
                         <span class="link-text">Settings</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:notification_preferences' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'notification_preferences' %}active{% endif %}">
+                        <i class="bi bi-sliders"></i>
+                        <span class="link-text">Notification Prefs</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'accounting:audit_log' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'audit_log' %}active{% endif %}">
+                        <i class="bi bi-clock-history"></i>
+                        <span class="link-text">Audit Log</span>
                     </a>
                 </li>
                 <li>
