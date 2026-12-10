@@ -182,7 +182,7 @@ Rotate karne ki list, priority order me:
 | Supabase DB password | Supabase → Settings → Database → Reset password | Sabse critical — poora data |
 | `DJANGO_SECRET_KEY` | Naya generate karein (upar command) | Isse session/CSRF tokens bante hain |
 | Cloudinary API secret | Cloudinary → Settings → Security | Media delete/overwrite ho sakta hai |
-| Superuser password | Render shell: `python manage.py changepassword Admin` | `admin@23456` guess karna aasan hai |
+| Superuser password | Render shell: `python manage.py changepassword Admin` | Purana password kamzor hai aur history me hai |
 | Brevo SMTP key | Brevo → SMTP & API → delete + regenerate | Ab API key use ho rahi hai, iski zarurat nahi |
 
 Har rotate ke baad Render dashboard me nayi value update karein aur service
