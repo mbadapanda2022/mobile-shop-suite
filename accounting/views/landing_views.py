@@ -231,6 +231,16 @@ def book_repair(request):
                          f'{cd["issue_description"][:90]}' + site_note),
                 link=reverse('accounting:repair_list'),
                 notif_type='info', category='general', send_email=True)
+
+            # base_public.html turns Django messages into toasts on load, but
+            # only inside `{% if messages %}`. Without this call the thanks
+            # page rendered with no message at all, so the visitor saw no
+            # confirmation toast after booking.
+            messages.success(
+                request,
+                f'Booking confirmed — job {job.job_number} created. '
+                'Our staff will call you shortly.',
+            )
             return render(request, 'landing/book_repair_thanks.html',
                           {'job': job,
                            'tracking_url': generate_tracking_url(job,
