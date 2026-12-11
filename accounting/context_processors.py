@@ -9,7 +9,7 @@ from .models import CompanyProfile
 def fix_url(url):
     """Repair malformed Cloudinary URLs (https:/ -> https://).
 
-    Idempotent: only adds the missing slash — already-correct URLs are
+    Idempotent: only adds the missing slash â€” already-correct URLs are
     left untouched (the old pattern matched `https://` too and produced
     `https:///`, which browsers cannot resolve).
     """
@@ -66,3 +66,41 @@ def navigation_counts(request):
         }
         cache.set(cache_key, counts, 30)
     return counts
+
+def role_flags(request):
+    """Expose the role predicates to every template.
+
+    Templates used to test `user.is_superuser` directly, which after the
+    platform-owner / client-admin split answers the wrong question: a
+    client administrator is NOT a superuser, so every `is_superuser` block
+    hid the tools they now own, and the vendor's own label still read
+    "Admin" in a dashboard they cannot enter.
+
+    One dict, computed once per request, so templates ask the same
+    questions the views and middleware ask.
+    """
+    from .permissions import (
+        can_manage_settings,
+        can_manage_users,
+        is_client_admin,
+        is_platform_owner,
+        role_label,
+    )
+
+    user = getattr(request, 'user', None)
+    if not user or not getattr(user, 'is_authenticated', False):
+        return {
+            'is_platform_owner': False,
+            'is_client_admin': False,
+            'can_manage_users': False,
+            'can_manage_settings': False,
+            'role_label': '',
+        }
+
+    return {
+        'is_platform_owner': is_platform_owner(user),
+        'is_client_admin': is_client_admin(user),
+        'can_manage_users': can_manage_users(user),
+        'can_manage_settings': can_manage_settings(user),
+        'role_label': role_label(user),
+    }

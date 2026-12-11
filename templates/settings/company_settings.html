@@ -1,4 +1,4 @@
-<!-- templates/settings/company_settings.html -->
+﻿<!-- templates/settings/company_settings.html -->
 {% extends "base.html" %}
 {% load static %}
 
@@ -28,8 +28,8 @@
                 </div>
             </div>
 
-            <!-- Audit Log Maintenance (superuser only) -->
-            {% if request.user.is_superuser %}
+            <!-- Audit Log Maintenance (administrator only) -->
+            {% if can_manage_settings %}
                 <div hx-get="{% url 'accounting:audit_log_stats' %}"
                     hx-trigger="load"
                     hx-swap="outerHTML">
@@ -40,7 +40,8 @@
                 </div>
             {% endif %}
 
-            <!-- Database Management -->
+            <!-- Database Management (administrator only) -->
+            {% if can_manage_settings %}
             <div class="card shadow-sm mt-4">
                 <div class="card-header bg-light">
                     <h5 class="mb-0"><i class="bi bi-database"></i> Database Management</h5>
@@ -65,6 +66,7 @@
                     </div>
                 </div>
             </div>
+            {% endif %}
         </div>
     </div>
 </div>

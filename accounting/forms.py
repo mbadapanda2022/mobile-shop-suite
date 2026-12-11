@@ -16,6 +16,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 
 from .templatetags.math_filters import rupee
+from .permissions import is_client_admin, set_client_admin
 from .models import (
     Account,
     AccountGroup,
@@ -368,8 +369,11 @@ ROLE_CHOICES = (
     ('customer', 'Customer — portal login only'),
 )
 ROLE_CHOICES_ADMIN = ROLE_CHOICES + (
-    ('admin', 'Administrator — full access (superuser)'),
+    ('admin', 'Administrator — full dashboard access'),
 )
+# NOTE: the 'admin' role is NOT a Django superuser. It is a staff account
+# in the "Administrators" group (accounting/permissions.py). Superuser is
+# reserved for the platform owner and is never grantable from the UI.
 
 
 def _clean_mobile(value):
@@ -477,10 +481,14 @@ class StaffUserCreateForm(forms.Form):
                 first_name=data['full_name'],
                 is_active=True,
                 is_staff=role in ('staff', 'admin'),
-                is_superuser=role == 'admin',
+                # Never a superuser: that flag belongs to the platform owner
+                # only, and granting it here would hand the client /admin/.
+                is_superuser=False,
             )
             user.set_password(data['password1'])
             user.save()
+            if role == 'admin':
+                set_client_admin(user, True)
             if role == 'customer':
                 Contact.objects.create(
                     user=user,
@@ -517,6 +525,11 @@ class StaffUserEditForm(forms.ModelForm):
 
         role = 'customer'
         if self.instance.is_superuser:
+            # Platform owner rows are not editable through this form at all;
+            # _manageable_user already refuses them. Keep the label honest
+            # if one ever reaches here.
+            role = 'admin'
+        elif is_client_admin(self.instance):
             role = 'admin'
         elif self.instance.is_staff:
             role = 'staff'
@@ -560,9 +573,15 @@ class StaffUserEditForm(forms.ModelForm):
         if role == 'admin' and not self.allow_admin:
             self.add_error('role', 'Only an administrator can grant this role.')
         if (self.acting_user is not None
-                and self.instance.pk == self.acting_user.pk
-                and role != ('admin' if self.instance.is_superuser else 'staff')):
-            self.add_error('role', 'You cannot change your own role.')
+                and self.instance.pk == self.acting_user.pk):
+            # Compare against the role this account actually holds, not
+            # against is_superuser. A client administrator is not a
+            # superuser, so the old test silently let an admin demote
+            # themselves to Customer and lock the shop out of its own
+            # settings.
+            current = 'admin' if is_client_admin(self.instance) else 'staff'
+            if role != current:
+                self.add_error('role', 'You cannot change your own role.')
         if (self.instance.is_superuser and role != 'admin'
                 and User.objects.filter(
                     is_superuser=True, is_active=True).count() <= 1):
@@ -584,10 +603,12 @@ class StaffUserEditForm(forms.ModelForm):
         role = data['role']
         user.first_name = data['full_name']
         user.is_staff = role in ('staff', 'admin')
-        user.is_superuser = role == 'admin'
+        # The superuser flag is never written here. It is the platform
+        # owner's identity, not a role the client can hand out.
         if commit:
             with transaction.atomic():
                 user.save()
+                set_client_admin(user, role == 'admin')
                 self._sync_contact(user, role, data)
         return user
 

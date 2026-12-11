@@ -17,6 +17,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from accounting.permissions import set_client_admin
 from accounting.models import (
     BankAccount,
     CompanyProfile,
@@ -172,16 +173,22 @@ class Command(BaseCommand):
 
     def _users(self):
         User = get_user_model()
+        # The demo "Admin" is the SHOP owner, so it must be a client
+        # administrator (staff + Administrators group), not a superuser.
+        # A superuser is the platform owner and is deliberately locked out
+        # of the staff dashboard -- seeding one here would hand the demo
+        # user an account that cannot open any of the demo screens.
         admin, _ = User.objects.get_or_create(
             username='Admin',
-            defaults={'is_staff': True, 'is_superuser': True,
+            defaults={'is_staff': True, 'is_superuser': False,
                       'email': 'admin@demo-computer-care.invalid',
                       'first_name': 'Demo', 'last_name': 'Admin'},
         )
         admin.set_password(DEMO_PASSWORD)
         admin.is_staff = True
-        admin.is_superuser = True
+        admin.is_superuser = False
         admin.save()
+        set_client_admin(admin, True)
         customer_user, _ = User.objects.get_or_create(
             username='demo_customer',
             defaults={'email': 'ravi.kumar@example.com',

@@ -1,4 +1,4 @@
-{% if is_htmx %}
+﻿{% if is_htmx %}
 <h5 class="mb-0 fw-bold" id="stat-total-users" hx-swap-oob="outerHTML">{{ total_users }}</h5>
 <h5 class="mb-0 fw-bold" id="stat-staff-users" hx-swap-oob="outerHTML">{{ staff_users }}</h5>
 <h5 class="mb-0 fw-bold" id="stat-customer-users" hx-swap-oob="outerHTML">{{ customer_users }}</h5>
@@ -31,13 +31,8 @@
                     <div class="small text-muted">@{{ account.username }}</div>
                 </td>
                 <td>
-                    {% if account.is_superuser %}
-                        <span class="badge bg-dark">Administrator</span>
-                    {% elif account.is_staff %}
-                        <span class="badge bg-primary">Staff</span>
-                    {% else %}
-                        <span class="badge bg-secondary">Customer</span>
-                    {% endif %}
+                    {% load role_tags %}
+                    <span class="badge {{ account|role_badge_class }}">{{ account|role_of }}</span>
                 </td>
                 <td class="small">
                     {% if account.email %}

@@ -20,12 +20,20 @@ from ..models import CompanyProfile, AuditLog
 from ..forms import CompanyProfileForm
 from .utils import is_htmx, htmx_response, redirect_to_staff
 from ..decorators import handle_errors
+from ..permissions import can_manage_settings
 
 logger = logging.getLogger(__name__)
 
 
-def _superuser_only(user):
-    return user.is_authenticated and user.is_superuser
+def _admin_only(user):
+    """Backup, restore and audit purge are the shop owner's operations.
+
+    These used to be superuser-only, but superuser now means the platform
+    owner, who is deliberately kept out of the staff dashboard. The client
+    administrator owns this data, so they get these tools; the vendor
+    keeps deployment-level control through /admin/.
+    """
+    return can_manage_settings(user)
 
 
 # =============================================================
@@ -106,7 +114,7 @@ def company_settings(request):
 # =============================================================
 # BACKUP DATABASE (SQLite + PostgreSQL compatible)
 # =============================================================
-@user_passes_test(_superuser_only)
+@user_passes_test(_admin_only)
 @require_http_methods(["GET"])
 def backup_database(request):
     try:
@@ -142,7 +150,7 @@ def backup_database(request):
 # RESTORE DATABASE (SQLite + PostgreSQL compatible)
 # =============================================================
 @csrf_protect
-@user_passes_test(_superuser_only)
+@user_passes_test(_admin_only)
 @require_http_methods(["GET", "POST"])
 def restore_database(request):
     # GET: show restore form in modal
@@ -233,7 +241,7 @@ def restore_database(request):
 # AUDIT LOG — STATS (HTMX partial)
 # ════════════════════════════════════════════════════════════
 @login_required
-@user_passes_test(_superuser_only)
+@user_passes_test(_admin_only)
 @handle_errors(default_redirect='accounting:company_settings')
 def audit_log_stats(request):
     """Return AuditLog stats for the settings page widget."""
@@ -289,7 +297,7 @@ def audit_log_stats(request):
 # AUDIT LOG — PURGE
 # ════════════════════════════════════════════════════════════
 @login_required
-@user_passes_test(_superuser_only)
+@user_passes_test(_admin_only)
 @csrf_protect
 @handle_errors(default_redirect='accounting:company_settings')
 def audit_log_purge(request):

@@ -28,6 +28,11 @@ from django.urls import Resolver404, resolve, reverse
 from django.http import HttpResponse
 from django.utils import timezone
 from .audit import clear_current_request, set_current_request
+from .permissions import (
+    can_use_django_admin,
+    can_use_staff_dashboard,
+    is_platform_owner,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +119,7 @@ class AccessControlMiddleware:
         if namespace in self.PUBLIC_NAMESPACES:
             return self.get_response(request)
 
-        # 6. Django admin
+        # 6. Django admin — platform owner only.
         if path == '/admin' or path.startswith('/admin/'):
             return self._handle_admin(request, path)
 
@@ -131,10 +136,19 @@ class AccessControlMiddleware:
         if namespace == 'customer':
             return self.get_response(request)
 
-        # 9. Accounting namespace — staff only
+        # 9. Accounting namespace — staff only, and never the vendor.
         if namespace == 'accounting':
-            if request.user.is_staff:
+            if can_use_staff_dashboard(request.user):
                 return self.get_response(request)
+            if is_platform_owner(request.user):
+                # The vendor account owns /admin/ and is deliberately kept
+                # out of the shop dashboard, so send it back to its own tool
+                # instead of bouncing it to the customer portal.
+                logger.info(
+                    "Platform owner redirected from dashboard | user=%s | path=%s",
+                    request.user.username, path,
+                )
+                return redirect('/admin/')
             logger.info(
                 "Non-staff blocked | user=%s | path=%s",
                 request.user.username, path,
@@ -171,9 +185,19 @@ class AccessControlMiddleware:
         return False
 
     def _handle_admin(self, request, path):
-        if request.user.is_authenticated and request.user.is_staff:
+        # /admin/ belongs to the platform owner alone. A client admin is a
+        # staff user, so the old `is_staff` test let them straight in — and
+        # from there they could edit the vendor's account and take the
+        # deployment over. Only is_superuser opens this door now.
+        if request.user.is_authenticated and can_use_django_admin(request.user):
             return self.get_response(request)
         if request.user.is_authenticated:
+            logger.warning(
+                "Django admin denied | user=%s | path=%s",
+                request.user.username, path,
+            )
+            if can_use_staff_dashboard(request.user):
+                return redirect('accounting:dashboard')
             return self._redirect_customer()
         return redirect_to_login(path, login_url=settings.LOGIN_URL)
 

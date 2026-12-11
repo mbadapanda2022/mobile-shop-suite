@@ -120,6 +120,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'accounting.context_processors.company_profile',
                 'accounting.context_processors.navigation_counts',
+                'accounting.context_processors.role_flags',
             ],
             'builtins': [
                 'accounting.templatetags.math_filters',

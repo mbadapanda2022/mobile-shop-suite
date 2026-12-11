@@ -1,4 +1,4 @@
-{% load static notification_tags %}
+﻿{% load static notification_tags %}
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
 <head>
@@ -272,6 +272,7 @@
                 </li>
 
                 <li class="nav-section-label">System</li>
+                {% if can_manage_users %}
                 <li>
                     <a href="{% url 'accounting:user_list' %}"
                     class="nav-link {% if 'dashboard/users' in request.path %}active{% endif %}">
@@ -279,6 +280,7 @@
                         <span class="link-text">Users &amp; Staff</span>
                     </a>
                 </li>
+                {% endif %}
                 <li>
                     <a href="{% url 'accounting:chart_of_accounts' %}"
                     class="nav-link {% if 'accounts/chart' in request.path %}active{% endif %}">
@@ -328,7 +330,7 @@
                 <span class="user-avatar">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
                 <div class="user-meta text-truncate">
                     <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
-                    <div class="user-role">Staff · {% if user.is_superuser %}Admin{% else %}Operator{% endif %}</div>
+                    <div class="user-role">{{ role_label }}</div>
                 </div>
             </div>
         </nav>
@@ -407,8 +409,10 @@
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><a class="dropdown-item" href="{% url 'accounting:company_settings' %}"><i class="bi bi-gear me-2"></i>Settings</a></li>
-                                {% if user.is_superuser %}
+                                {% if can_manage_users %}
                                 <li><a class="dropdown-item" href="{% url 'accounting:user_list' %}"><i class="bi bi-person-gear me-2"></i>Users &amp; Staff</a></li>
+                                {% endif %}
+                                {% if is_platform_owner %}
                                 <li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="bi bi-shield-lock me-2"></i>Django Admin (advanced)</a></li>
                                 {% endif %}
                                 <li><hr class="dropdown-divider"></li>

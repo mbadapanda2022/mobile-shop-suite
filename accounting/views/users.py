@@ -1,8 +1,9 @@
 # accounting/views/users.py
 """Dashboard user management (replaces day-to-day Django admin use).
 
-Staff see and manage logins from /dashboard/users/. Superuser accounts are
-invisible to non-superuser staff and can only be edited by a superuser.
+Client administrators manage logins from /dashboard/users/. Platform-owner
+(superuser) accounts are invisible to everyone else and can only be touched
+by a platform owner, so a client admin can never take the deployment over.
 Accounts are deactivated, never deleted, so contacts and their ledgers stay
 linked.
 """
@@ -28,6 +29,13 @@ from ..forms import (
     StaffUserPasswordForm,
 )
 from ..models import Contact, PortalClaimRequest
+from ..permissions import (
+    ADMIN_GROUP_NAME,
+    can_manage_account,
+    can_manage_users,
+    is_client_admin,
+    is_platform_owner,
+)
 from ..utils.portal_linking import link_contact_to_user
 from .utils import htmx_response, is_htmx, redirect_to_staff
 
@@ -46,20 +54,27 @@ def _filters_qs(request):
     return params.urlencode()
 
 
+def _require_user_manager(request):
+    """User management belongs to client admins, not ordinary staff."""
+    if not can_manage_users(request.user):
+        raise PermissionDenied(
+            'Only an administrator can manage user accounts.')
+
+
 def _visible_users(request):
-    """Superuser accounts are hidden from ordinary staff."""
+    """Platform-owner accounts are hidden from everyone but their own kind."""
     qs = User.objects.select_related('customer_contact')
-    if not request.user.is_superuser:
+    if not is_platform_owner(request.user):
         qs = qs.exclude(is_superuser=True)
     return qs
 
 
 def _manageable_user(request, pk):
-    """Load a target account, refusing superusers to non-superusers."""
+    """Load a target account, refusing platform owners to everyone else."""
     target = get_object_or_404(User, pk=pk)
-    if target.is_superuser and not request.user.is_superuser:
+    if not can_manage_account(request.user, target):
         raise PermissionDenied(
-            'Only an administrator can manage administrator accounts.')
+            'Only a platform owner can manage a platform-owner account.')
     return target
 
 
@@ -88,9 +103,10 @@ def _list_context(request):
             | Q(customer_contact__phone__icontains=search)
         )
     if role == 'admin':
-        qs = qs.filter(is_superuser=True)
+        qs = qs.filter(groups__name=ADMIN_GROUP_NAME).distinct()
     elif role == 'staff':
-        qs = qs.filter(is_staff=True, is_superuser=False)
+        qs = qs.filter(is_staff=True, is_superuser=False).exclude(
+            groups__name=ADMIN_GROUP_NAME)
     elif role == 'customer':
         qs = qs.filter(is_staff=False)
     if status == 'active':
@@ -120,7 +136,7 @@ def _list_context(request):
         'role_filter': role,
         'status_filter': status,
         'filters_qs': filters_qs,
-        'allow_admin_role': request.user.is_superuser,
+        'allow_admin_role': is_client_admin(request.user),
         'is_htmx': is_htmx(request),
     }
 
@@ -145,6 +161,7 @@ def _success_response(request, message, log_msg):
 @login_required
 @handle_errors(default_redirect='accounting:user_list')
 def user_list(request):
+    _require_user_manager(request)
     context = _list_context(request)
     if is_htmx(request):
         return render(request, 'users/partials/user_table.html', context)
@@ -158,12 +175,13 @@ def user_list(request):
 @csrf_protect
 @handle_errors(default_redirect='accounting:user_list')
 def user_create(request):
-    allow_admin = request.user.is_superuser
+    _require_user_manager(request)
+    allow_admin = is_client_admin(request.user)
     if request.method == 'POST':
         form = StaffUserCreateForm(request.POST, allow_admin=allow_admin)
         if form.is_valid():
             user = form.save()
-            label = 'Administrator' if user.is_superuser else (
+            label = 'Administrator' if is_client_admin(user) else (
                 'Staff' if user.is_staff else 'Customer')
             return _success_response(
                 request,
@@ -194,8 +212,9 @@ def user_create(request):
 @csrf_protect
 @handle_errors(default_redirect='accounting:user_list')
 def user_edit(request, pk):
+    _require_user_manager(request)
     target = _manageable_user(request, pk)
-    allow_admin = request.user.is_superuser
+    allow_admin = is_client_admin(request.user)
     if request.method == 'POST':
         form = StaffUserEditForm(
             request.POST, instance=target, allow_admin=allow_admin,
@@ -234,6 +253,7 @@ def user_edit(request, pk):
 @csrf_protect
 @handle_errors(default_redirect='accounting:user_list')
 def user_set_password(request, pk):
+    _require_user_manager(request)
     target = _manageable_user(request, pk)
     if request.method == 'POST':
         form = StaffUserPasswordForm(request.POST, user=target)
@@ -269,6 +289,7 @@ def user_set_password(request, pk):
 @csrf_protect
 @handle_errors(default_redirect='accounting:user_list')
 def user_toggle_active(request, pk):
+    _require_user_manager(request)
     target = _manageable_user(request, pk)
     level, message = 'success', ''
 
@@ -279,7 +300,7 @@ def user_toggle_active(request, pk):
           and User.objects.filter(
               is_superuser=True, is_active=True).count() <= 1):
         level = 'danger'
-        message = 'At least one active administrator must stay.'
+        message = 'At least one active platform owner must stay.'
     else:
         target.is_active = not target.is_active
         target.save(update_fields=['is_active'])
@@ -329,6 +350,7 @@ def _contact_suggestions(target):
 @csrf_protect
 @handle_errors(default_redirect='accounting:user_list')
 def user_link_contact(request, pk):
+    _require_user_manager(request)
     target = _manageable_user(request, pk)
     if target.is_staff:
         messages.error(

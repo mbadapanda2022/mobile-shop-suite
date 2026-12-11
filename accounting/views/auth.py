@@ -43,6 +43,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from ..decorators import handle_errors
+from ..permissions import is_platform_owner
 from ..forms import (
     CustomerRegistrationForm,
     CustomPasswordChangeForm,
@@ -257,11 +258,13 @@ def unified_login_view(request):
 
 
 def _redirect_after_login(request, user, htmx):
-    """Role-based redirect (staff -> dashboard, customer -> portal)."""
-    target = (
-        reverse('accounting:dashboard') if user.is_staff
-        else reverse('customer:customer_dashboard')
-    )
+    """Role-based redirect: platform owner -> /admin/, staff -> dashboard."""
+    if is_platform_owner(user):
+        target = '/admin/'
+    elif user.is_staff:
+        target = reverse('accounting:dashboard')
+    else:
+        target = reverse('customer:customer_dashboard')
     if htmx:
         response = HttpResponse()
         response['HX-Redirect'] = target

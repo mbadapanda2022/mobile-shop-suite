@@ -1,4 +1,4 @@
-{% load static %}
+﻿{% load static %}
 
 <form method="post"
       action="{% if is_create %}{% url 'accounting:user_create' %}{% else %}{% url 'accounting:user_edit' target.pk %}{% endif %}{% if filters_qs %}?{{ filters_qs }}{% endif %}"
@@ -35,7 +35,7 @@
             {% elif target.is_superuser %}
             <div class="alert alert-warning py-2 small">
                 <i class="bi bi-shield-lock me-1"></i>
-                Administrator account — keep at least one active administrator.
+                Platform owner account — this login controls the deployment.
             </div>
             {% endif %}
         {% endif %}
