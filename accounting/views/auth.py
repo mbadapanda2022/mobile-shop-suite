@@ -43,7 +43,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from ..decorators import handle_errors
-from ..permissions import is_platform_owner
+from ..permissions import can_use_staff_dashboard
 from ..forms import (
     CustomerRegistrationForm,
     CustomPasswordChangeForm,
@@ -180,7 +180,7 @@ def unified_login_view(request):
     if request.user.is_authenticated:
         return (
             redirect_to_staff('dashboard')
-            if request.user.is_staff
+            if can_use_staff_dashboard(request.user)
             else redirect_to_customer('customer_dashboard')
         )
 
@@ -258,10 +258,14 @@ def unified_login_view(request):
 
 
 def _redirect_after_login(request, user, htmx):
-    """Role-based redirect: platform owner -> /admin/, staff -> dashboard."""
-    if is_platform_owner(user):
-        target = '/admin/'
-    elif user.is_staff:
+    """Role-based redirect: operators -> dashboard, customers -> portal.
+
+    The platform owner used to be sent straight to /admin/. That made the
+    deployment account useless for running the shop: it could never see
+    the dashboard it owns. It now lands on the dashboard like any other
+    operator and reaches /admin/ from the menu when it wants to.
+    """
+    if can_use_staff_dashboard(user):
         target = reverse('accounting:dashboard')
     else:
         target = reverse('customer:customer_dashboard')
@@ -280,7 +284,7 @@ def register_view(request):
     """Register a new customer account (inactive until OTP verified)."""
     if request.user.is_authenticated:
         return (
-            redirect('accounting:dashboard') if request.user.is_staff
+            redirect('accounting:dashboard') if can_use_staff_dashboard(request.user)
             else redirect('customer:customer_dashboard')
         )
 
@@ -463,13 +467,13 @@ def password_change_view(request):
             if htmx:
                 response = HttpResponse()
                 target = (
-                    reverse('accounting:dashboard') if user.is_staff
+                    reverse('accounting:dashboard') if can_use_staff_dashboard(user)
                     else reverse('customer:customer_dashboard')
                 )
                 response['HX-Redirect'] = target
                 return response
             return (
-                redirect_to_staff('dashboard') if user.is_staff
+                redirect_to_staff('dashboard') if can_use_staff_dashboard(user)
                 else redirect_to_customer('customer_dashboard')
             )
 

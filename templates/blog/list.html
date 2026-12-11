@@ -74,7 +74,7 @@
     <div class="container py-5">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-2 text-white-50">
-                <li class="breadcrumb-item"><a href="{% if user.is_staff %}{% url 'accounting:dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="text-white-50 text-decoration-none">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% if is_operator %}{% url 'accounting:dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="text-white-50 text-decoration-none">Home</a></li>
                 <li class="breadcrumb-item"><a href="{% url 'blog:post_list' %}" class="text-white-50 text-decoration-none">Blog</a></li>
                 {% if category %}
                 <li class="breadcrumb-item active" aria-current="page">{{ category.name }}</li>
@@ -95,7 +95,7 @@
         {% else %}
             <p class="lead mb-0">Insights, tips, and the latest from our repair experts.</p>
         {% endif %}
-        {% if user.is_staff %}
+        {% if is_operator %}
         <div class="mt-4 d-flex gap-2">
             <a href="{% url 'blog:manage_blog' %}" class="btn btn-outline-light btn-sm">
                 <i class="bi bi-speedometer2 me-1"></i>Staff Dashboard

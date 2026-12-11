@@ -44,7 +44,7 @@
                 </li>
 
                 {% if user.is_authenticated %}
-                    {% if user.is_staff %}
+                    {% if is_operator %}
                         <li class="nav-item">
                             <a class="btn-navbar-account ms-lg-2" href="{% url 'accounting:dashboard' %}">
                                 <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i> Staff Dashboard

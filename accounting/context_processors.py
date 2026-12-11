@@ -84,6 +84,7 @@ def role_flags(request):
         can_manage_users,
         is_client_admin,
         is_platform_owner,
+        is_staff_member,
         role_label,
     )
 
@@ -92,6 +93,7 @@ def role_flags(request):
         return {
             'is_platform_owner': False,
             'is_client_admin': False,
+            'is_operator': False,
             'can_manage_users': False,
             'can_manage_settings': False,
             'role_label': '',
@@ -100,6 +102,10 @@ def role_flags(request):
     return {
         'is_platform_owner': is_platform_owner(user),
         'is_client_admin': is_client_admin(user),
+        # Templates used `user.is_staff` to decide "is this an operator?".
+        # A superuser created without the staff flag answers False there,
+        # which hid the whole dashboard from the deployment account.
+        'is_operator': is_staff_member(user),
         'can_manage_users': can_manage_users(user),
         'can_manage_settings': can_manage_settings(user),
         'role_label': role_label(user),

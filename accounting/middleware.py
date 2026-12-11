@@ -136,19 +136,11 @@ class AccessControlMiddleware:
         if namespace == 'customer':
             return self.get_response(request)
 
-        # 9. Accounting namespace — staff only, and never the vendor.
+        # 9. Accounting namespace - operators only; everyone else to portal.
         if namespace == 'accounting':
             if can_use_staff_dashboard(request.user):
                 return self.get_response(request)
-            if is_platform_owner(request.user):
-                # The vendor account owns /admin/ and is deliberately kept
-                # out of the shop dashboard, so send it back to its own tool
-                # instead of bouncing it to the customer portal.
-                logger.info(
-                    "Platform owner redirected from dashboard | user=%s | path=%s",
-                    request.user.username, path,
-                )
-                return redirect('/admin/')
+
             logger.info(
                 "Non-staff blocked | user=%s | path=%s",
                 request.user.username, path,
@@ -158,7 +150,7 @@ class AccessControlMiddleware:
         # 10. CKEditor upload endpoint — staff only (otherwise any portal
         # customer can hit the image-upload API and abuse media storage).
         if path.startswith('/ckeditor5/'):
-            if request.user.is_staff:
+            if can_use_staff_dashboard(request.user):
                 return self.get_response(request)
             logger.info(
                 "Non-staff blocked (ckeditor) | user=%s | path=%s",

@@ -419,16 +419,24 @@ main .text-muted {
 /* Hero image + floating stat card */
 .hero-visual {
     position: relative;
-    max-width: 560px;
+    max-width: 100%;
+    width: 100%;
 }
 .hero-visual .hero-img {
     display: block;
-    width: 100%;
+    /* Whatever the shop uploads -- a 4:3 photo, a 16:9 banner, a tall
+       poster -- the whole picture must be visible. So: no fixed aspect
+       ratio, no `cover`, and no width:100% (which together with a
+       max-height would squash a tall image). Both dimensions are `auto`
+       and capped, so the browser scales the file down proportionally and
+       stops at whichever limit it hits first. Nothing is ever cropped. */
+    width: auto;
     height: auto;
-    /* Frame matches the uploaded hero (1376x768 = 16:9) so nothing crops;
-       cover keeps the frame stable for any other aspect too. */
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
+    max-width: 100%;
+    max-height: 70vh;
+    margin: 0 auto;
+    object-fit: contain;
+    background: rgba(4, 12, 24, 0.35);
     border-radius: var(--lp-radius-lg);
     border: 1px solid rgba(255, 255, 255, 0.25);
     box-shadow: 0 30px 70px rgba(4, 12, 24, 0.45);

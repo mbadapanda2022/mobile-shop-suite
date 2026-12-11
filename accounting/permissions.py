@@ -11,8 +11,8 @@ The four kinds of account
 -------------------------
 Platform owner      is_superuser=True
     The developer/vendor who built and ships this site. Owns the Django
-    admin at /admin/ and nothing else. Deliberately locked OUT of the
-    staff dashboard.
+    admin at /admin/ and also keeps full run of the staff dashboard, so
+    the deployment account is never locked out of the shop it runs.
 
 Client administrator    in the "Administrators" group, is_staff=True,
                         is_superuser=False
@@ -45,7 +45,7 @@ ADMIN_GROUP_NAME = 'Administrators'
 # ROLE PREDICATES
 # ============================================================
 def is_platform_owner(user):
-    """The developer/vendor account. Django admin only, no dashboard."""
+    """The developer/vendor account. Django admin plus the whole dashboard."""
     if not user or not getattr(user, 'is_authenticated', False):
         return False
     return bool(user.is_superuser)
@@ -70,14 +70,20 @@ def is_client_admin(user):
 
 
 def is_staff_member(user):
-    """Any account allowed into the staff dashboard (admins included)."""
+    """Any account allowed into the staff dashboard.
+
+    The platform owner is included on purpose: the deployment account was
+    locked out of the dashboard by the first cut of this split, which left
+    the vendor unable to reach their own shop without impersonating the
+    client. /admin/ is the extra door the owner has, not the only one.
+    """
     if not user or not getattr(user, 'is_authenticated', False):
         return False
-    return bool(user.is_staff and not user.is_superuser)
+    return bool(user.is_staff or user.is_superuser)
 
 
 def can_use_staff_dashboard(user):
-    """The dashboard is for staff and client admins — never the vendor."""
+    """The dashboard is for staff, client admins and the platform owner."""
     return is_staff_member(user)
 
 
@@ -88,7 +94,7 @@ def can_use_django_admin(user):
 
 def can_manage_users(user):
     """Who may open Users & Staff at all."""
-    return is_client_admin(user)
+    return is_platform_owner(user) or is_client_admin(user)
 
 
 def can_manage_account(user, target):
@@ -108,7 +114,7 @@ def can_manage_account(user, target):
 
 def can_manage_settings(user):
     """Company settings, numbering, tax config: client admin and above."""
-    return is_client_admin(user)
+    return is_platform_owner(user) or is_client_admin(user)
 
 
 # ============================================================
@@ -144,3 +150,13 @@ def role_label(user):
     if getattr(user, 'is_staff', False):
         return 'Staff'
     return 'Customer'
+
+
+def is_dashboard_user(user):
+    """True for anyone the staff dashboard should treat as an operator.
+
+    Templates and the nav use this instead of `user.is_staff`, which is
+    False for a superuser created without the staff flag and would hide
+    the whole dashboard from the deployment account.
+    """
+    return is_staff_member(user)

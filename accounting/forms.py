@@ -16,7 +16,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 
 from .templatetags.math_filters import rupee
-from .permissions import is_client_admin, set_client_admin
+from .permissions import is_client_admin, is_platform_owner, set_client_admin
 from .models import (
     Account,
     AccountGroup,
@@ -579,7 +579,8 @@ class StaffUserEditForm(forms.ModelForm):
             # superuser, so the old test silently let an admin demote
             # themselves to Customer and lock the shop out of its own
             # settings.
-            current = 'admin' if is_client_admin(self.instance) else 'staff'
+            current = ('admin' if (is_client_admin(self.instance)
+                       or is_platform_owner(self.instance)) else 'staff')
             if role != current:
                 self.add_error('role', 'You cannot change your own role.')
         if (self.instance.is_superuser and role != 'admin'

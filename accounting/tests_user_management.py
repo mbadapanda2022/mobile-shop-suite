@@ -84,12 +84,16 @@ class UserManagementTests(TestCase):
         resp = self.client.get(self.list_url)
         self.assertEqual(resp.status_code, 302)
 
-    def test_platform_owner_is_kept_out_of_the_dashboard(self):
-        """The vendor owns /admin/ and must not land in the shop dashboard."""
+    def test_platform_owner_reaches_the_dashboard(self):
+        """The deployment account runs the shop; it is not locked out.
+
+        The first cut of this split sent the owner to /admin/ and nothing
+        else, which left the vendor unable to open their own dashboard.
+        """
         self._owner_login()
         resp = self.client.get(self.list_url)
-        self.assertEqual(resp.status_code, 302)
-        self.assertEqual(resp['Location'], '/admin/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('owner', [u.username for u in resp.context['users']])
 
     def test_admin_list_hides_platform_owners(self):
         self._admin_login()

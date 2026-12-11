@@ -136,7 +136,7 @@ def _list_context(request):
         'role_filter': role,
         'status_filter': status,
         'filters_qs': filters_qs,
-        'allow_admin_role': is_client_admin(request.user),
+        'allow_admin_role': can_manage_users(request.user),
         'is_htmx': is_htmx(request),
     }
 
@@ -176,7 +176,7 @@ def user_list(request):
 @handle_errors(default_redirect='accounting:user_list')
 def user_create(request):
     _require_user_manager(request)
-    allow_admin = is_client_admin(request.user)
+    allow_admin = can_manage_users(request.user)
     if request.method == 'POST':
         form = StaffUserCreateForm(request.POST, allow_admin=allow_admin)
         if form.is_valid():
@@ -214,7 +214,7 @@ def user_create(request):
 def user_edit(request, pk):
     _require_user_manager(request)
     target = _manageable_user(request, pk)
-    allow_admin = is_client_admin(request.user)
+    allow_admin = can_manage_users(request.user)
     if request.method == 'POST':
         form = StaffUserEditForm(
             request.POST, instance=target, allow_admin=allow_admin,

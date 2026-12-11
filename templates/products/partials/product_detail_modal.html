@@ -138,7 +138,7 @@
 
 <div class="modal-footer">
     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-    {% if user.is_staff %}
+    {% if is_operator %}
     <button type="button" class="btn btn-primary"
             hx-get="{% url 'accounting:product_update' product.pk %}"
             hx-target="#mainModalContent">
