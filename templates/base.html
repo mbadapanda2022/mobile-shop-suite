@@ -56,6 +56,7 @@
 
 
                 <li class="nav-section-label">Operations</li>
+                {% if features.repairs %}
                 <li>
                     <a href="{% url 'accounting:repair_list' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'repair_list' or 'repairs' in request.path %}active{% endif %}">
@@ -63,6 +64,8 @@
                         <span class="link-text">Repairs</span>
                     </a>
                 </li>
+                {% endif %}
+                {% if features.vendor_repairs %}
                 <li>
                     <a href="{% url 'accounting:vendor_repair_list' %}"
                     class="nav-link {% if 'vendor-repairs' in request.path %}active{% endif %}">
@@ -70,6 +73,7 @@
                         <span class="link-text">Vendor Repairs</span>
                     </a>
                 </li>
+                {% endif %}
                 <li>
                     <a href="{% url 'accounting:contact_list' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'contact_list' or 'contacts' in request.path %}active{% endif %}">
@@ -107,6 +111,7 @@
                 </li>
 
                 <li class="nav-section-label">Sales &amp; Purchases</li>
+                {% if features.sales %}
                 <li>
                     <a href="{% url 'accounting:invoice_list' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'invoice_list' or 'sales' in request.path %}active{% endif %}">
@@ -121,6 +126,8 @@
                         <span class="link-text">Credit Notes</span>
                     </a>
                 </li>
+                {% endif %}
+                {% if features.purchases %}
                 <li>
                     <a href="{% url 'accounting:purchase_list' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'purchase_list' or 'purchases' in request.path %}active{% endif %}">
@@ -128,6 +135,8 @@
                         <span class="link-text">Purchases</span>
                     </a>
                 </li>
+                {% endif %}
+                {% if features.payments %}
                 <li>
                     <a href="{% url 'accounting:payment_list' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'payment_list' or 'payment' in request.path %}active{% endif %}">
@@ -142,6 +151,8 @@
                         <span class="link-text">UPI Claims</span>
                     </a>
                 </li>
+                {% endif %}
+                {% if features.order_notes %}
                 <li>
                     <a href="{% url 'accounting:order_note_list' %}"
                     class="nav-link {% if 'order-note' in request.path %}active{% endif %}">
@@ -149,8 +160,10 @@
                         <span class="link-text">Order Notes</span>
                     </a>
                 </li>
+                {% endif %}
 
                 <li class="nav-section-label">Inventory</li>
+                {% if features.products %}
                 <li>
                     <a href="{% url 'accounting:product_list' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'product_list' or 'products' in request.path %}active{% endif %}">
@@ -158,6 +171,8 @@
                         <span class="link-text">Inventory</span>
                     </a>
                 </li>
+                {% endif %}
+                {% if features.stock %}
                 <li>
                     <a href="{% url 'accounting:stock_dashboard' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'stock_dashboard' %}active{% endif %}">
@@ -172,8 +187,10 @@
                         <span class="link-text">Stock History</span>
                     </a>
                 </li>
+                {% endif %}
 
                 <li class="nav-section-label">Finance</li>
+                {% if features.journals %}
                 <li>
                     <a href="{% url 'accounting:journal_create' %}" class="nav-link"
                     hx-get="{% url 'accounting:journal_create' %}"
@@ -190,6 +207,8 @@
                         <span class="link-text">Journal List</span>
                     </a>
                 </li>
+                {% endif %}
+                {% if features.banking %}
                 <li>
                     <a href="{% url 'accounting:bank_account_list' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'bank_account_list' or 'bank' in request.path %}active{% endif %}">
@@ -204,7 +223,9 @@
                         <span class="link-text">Cash Book</span>
                     </a>
                 </li>
+                {% endif %}
 
+                {% if features.reports %}
                 <li class="nav-section-label">Reports</li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle {% if 'report' in request.resolver_match.url_name or 'reports' in request.path %}active{% endif %}"
@@ -241,8 +262,10 @@
                         </a></li>
                     </ul>
                 </li>
+                {% endif %}
 
                 <li class="nav-section-label">Content</li>
+                {% if features.blog %}
                 <li>
                     <a href="{% url 'blog:manage_blog' %}"
                        class="nav-link {% if request.resolver_match.namespace == 'blog' %}active{% endif %}">
@@ -250,6 +273,7 @@
                         <span class="link-text">Blog</span>
                     </a>
                 </li>
+                {% endif %}
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle {% if 'landing' in request.path %}active{% endif %}"
                     href="#" role="button" data-bs-toggle="collapse" data-bs-target="#landingSubmenu"
@@ -288,6 +312,7 @@
                         <span class="link-text">Chart of Accounts</span>
                     </a>
                 </li>
+                {% if features.ic_catalogue %}
                 <li>
                     <a href="{% url 'accounting:ic_catalogue' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'ic_catalogue' %}active{% endif %}">
@@ -295,6 +320,7 @@
                         <span class="link-text">IC Catalogue</span>
                     </a>
                 </li>
+                {% endif %}
                 <li>
                     <a href="{% url 'accounting:company_settings' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'company_settings' or 'settings' in request.path %}active{% endif %}">
@@ -309,6 +335,7 @@
                         <span class="link-text">Notification Prefs</span>
                     </a>
                 </li>
+                {% if features.audit_log %}
                 <li>
                     <a href="{% url 'accounting:audit_log' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'audit_log' %}active{% endif %}">
@@ -316,6 +343,16 @@
                         <span class="link-text">Audit Log</span>
                     </a>
                 </li>
+                {% endif %}
+                {% if is_platform_owner %}
+                <li>
+                    <a href="{% url 'accounting:feature_switches' %}"
+                    class="nav-link {% if request.resolver_match.url_name == 'feature_switches' %}active{% endif %}">
+                        <i class="bi bi-toggles"></i>
+                        <span class="link-text">Feature Switches</span>
+                    </a>
+                </li>
+                {% endif %}
                 <li>
                     <a href="{% url 'accounting:storage_health' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'storage_health' %}active{% endif %}">

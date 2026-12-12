@@ -1,0 +1,64 @@
+<!-- templates/settings/feature_switches_form.html -->
+<form method="post"
+      action="{% url 'accounting:feature_switches' %}"
+      hx-post="{% url 'accounting:feature_switches' %}"
+      hx-target="#feature-switches-form"
+      hx-swap="innerHTML">
+    {% csrf_token %}
+
+    {% for group in groups %}
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-light">
+            <strong>{{ group.name }}</strong>
+        </div>
+        <div class="card-body p-0">
+            <ul class="list-group list-group-flush">
+                {% for row in group.features %}
+                <li class="list-group-item d-flex justify-content-between align-items-start gap-3">
+                    <div class="flex-grow-1">
+                        <label class="fw-semibold mb-0"
+                               for="feature_{{ row.feature.key }}">
+                            {{ row.feature.label }}
+                        </label>
+                        <div class="text-muted small">{{ row.feature.description }}</div>
+                        <div class="small mt-1">
+                            {% if row.enabled %}
+                                <span class="badge bg-success-subtle text-success-emphasis">On</span>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis">Off</span>
+                            {% endif %}
+                            <code class="ms-2 text-muted">{{ row.feature.prefixes|join:", " }}</code>
+                        </div>
+                    </div>
+                    <div class="form-check form-switch pt-1">
+                        <input class="form-check-input" type="checkbox"
+                               role="switch"
+                               id="feature_{{ row.feature.key }}"
+                               name="feature_{{ row.feature.key }}"
+                               {% if row.enabled %}checked{% endif %}>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="d-flex gap-2 mb-4">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check2-circle me-1"></i> Save switches
+        </button>
+        <a href="{% url 'accounting:dashboard' %}" class="btn btn-outline-secondary">
+            Back to dashboard
+        </a>
+    </div>
+
+    <div class="alert alert-warning d-flex gap-2 mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div>
+            Switching a feature off hides it; it does not delete anything.
+            Data already entered stays in the database and comes back the
+            moment you switch the feature on again.
+        </div>
+    </div>
+</form>

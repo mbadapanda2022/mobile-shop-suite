@@ -506,7 +506,7 @@
 <!-- ===== SHOP CAROUSEL (category-wise products) ===== -->
 
 
-{% if shop_categories %}
+{% if features.shop and shop_categories %}
 
 
 <section id="shop" class="lp-section lp-section-soft">
@@ -650,6 +650,7 @@
         <div class="text-center mt-3">
 
 
+            {% if features.shop %}
             <a href="/shop/" class="btn btn-primary btn-lg">
 
 
@@ -657,6 +658,7 @@
 
 
             </a>
+            {% endif %}
 
 
         </div>
@@ -1226,7 +1228,7 @@
 <!-- ===== BLOG PREVIEW ===== -->
 
 
-{% if latest_posts %}
+{% if features.blog and latest_posts %}
 
 
 <section class="lp-section lp-section-soft" id="blog-preview">

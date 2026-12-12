@@ -121,6 +121,7 @@ TEMPLATES = [
                 'accounting.context_processors.company_profile',
                 'accounting.context_processors.navigation_counts',
                 'accounting.context_processors.role_flags',
+                'accounting.context_processors.feature_flags',
             ],
             'builtins': [
                 'accounting.templatetags.math_filters',

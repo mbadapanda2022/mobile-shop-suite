@@ -110,3 +110,16 @@ def role_flags(request):
         'can_manage_settings': can_manage_settings(user),
         'role_label': role_label(user),
     }
+
+
+def feature_flags(request):
+    """Expose the feature switches to every template as `features`.
+
+    Templates ask `{% if features.blog %}` rather than checking a setting,
+    so a nav item, a button and the URL gate all read the same decision.
+    Anonymous visitors get the same map: a public page must not advertise
+    a feature the owner switched off.
+    """
+    from .features import enabled_map
+
+    return {'features': enabled_map()}

@@ -468,6 +468,43 @@ class CompanyProfile(SoftDeleteModel):
 
 
 # ============================================================
+# FEATURE SWITCHES
+# ============================================================
+
+
+class FeatureFlag(models.Model):
+    """One row per switchable feature; absent row means enabled.
+
+    The registry in accounting/features.py owns the catalogue of keys, the
+    labels and the URL prefixes. This table stores only the owner's
+    decision, so adding a feature to the registry needs no migration.
+    """
+
+    key = models.CharField(max_length=64, unique=True)
+    is_enabled = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['key']
+        verbose_name = "Feature switch"
+        verbose_name_plural = "Feature switches"
+
+    def __str__(self):
+        state = 'on' if self.is_enabled else 'off'
+        return f'{self.key} ({state})'
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from .features import clear_cache
+        clear_cache()
+
+    def delete(self, *args, **kwargs):
+        super().delete(*args, **kwargs)
+        from .features import clear_cache
+        clear_cache()
+
+
+# ============================================================
 # 4. SERVICES, TESTIMONIALS, FAQ (Unchanged, just use SoftDelete)
 # ============================================================
 

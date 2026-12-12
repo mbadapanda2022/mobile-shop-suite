@@ -9,6 +9,7 @@ from .views import storage as storage_views
 from .views import upi_claims
 from .views import users as user_views
 from .views import staff_directory as directory_views
+from .views import feature_switches as feature_switches_views
 from .views.auth import (
     unified_login_view,
     register_view,
@@ -264,6 +265,11 @@ urlpatterns = [
     path('demo-guide/', demo_guide, name='demo_guide'),
     path('settings/backup/', backup_database, name='backup_database'),
     path('settings/restore/', restore_database, name='restore_database'),
+    path(
+        'settings/features/',
+        feature_switches_views.feature_switches,
+        name='feature_switches',
+    ),
     path('settings/validate-field/', validate_setting_field, name='validate_setting_field'),
     path('settings/audit-log/stats/', audit_log_stats, name='audit_log_stats'),
     path('settings/audit-log/purge/', audit_log_purge, name='audit_log_purge'),

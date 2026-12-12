@@ -42,7 +42,7 @@
                 <div class="footer-heading-rule" aria-hidden="true"></div>
                 <ul class="list-unstyled footer-links mb-0">
                     <li><a href="/#services">Services</a></li>
-                    <li><a href="/shop/">Shop Products</a></li>
+                    {% if features.shop %}<li><a href="/shop/">Shop Products</a></li>{% endif %}
                     
                     <li><a href="/#why-us">Why Us</a></li>
                     <li><a href="/#testimonials">Reviews</a></li>

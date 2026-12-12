@@ -25,7 +25,7 @@ from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve, reverse
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.utils import timezone
 from .audit import clear_current_request, set_current_request
 from .permissions import (
@@ -65,10 +65,25 @@ class AccessControlMiddleware:
         '/auth/validate-',
     )
 
+    # Prefix list lives in the shared cache, not a class attribute: the
+    # switches page clears that cache when the owner flips something, so
+    # a feature comes back the instant it is switched on. A per-process
+    # timer would leave a window where the page is on but the URL still
+    # 404s.
     def __init__(self, get_response):
         self.get_response = get_response
         self.static_url = self._normalize_url(settings.STATIC_URL)
         self.media_url = self._normalize_url(getattr(settings, 'MEDIA_URL', ''))
+
+    @staticmethod
+    def _is_disabled_feature(path):
+        """True when this path belongs to a feature that is switched off."""
+        from .features import disabled_prefixes
+
+        prefixes = disabled_prefixes()
+        if not prefixes:
+            return False
+        return any(path == p.rstrip('/') or path.startswith(p) for p in prefixes)
 
     def __call__(self, request):
         # Expose request to signal handlers (audit trail).
@@ -92,6 +107,15 @@ class AccessControlMiddleware:
     # ────────────────────────────────────────────────
     def _handle(self, request):
         path = request.path
+
+        # 0. Feature switches
+        #    A feature the platform owner switched off must not answer at
+        #    its URL for anybody -- public visitor, staff or admin. Hiding
+        #    the nav link is cosmetic; this is the part that makes "off"
+        #    actually mean off. 404 rather than 403: a disabled feature
+        #    should not even confirm that it exists.
+        if self._is_disabled_feature(path):
+            raise Http404
 
         # 1. Static / media
         if self._is_static_or_media(path):
