@@ -16,7 +16,12 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 
 from .templatetags.math_filters import rupee
-from .permissions import is_client_admin, is_platform_owner, set_client_admin
+from .permissions import (
+    admin_already_exists,
+    is_client_admin,
+    is_platform_owner,
+    set_client_admin,
+)
 from .models import (
     Account,
     AccountGroup,
@@ -375,6 +380,27 @@ ROLE_CHOICES_ADMIN = ROLE_CHOICES + (
 # in the "Administrators" group (accounting/permissions.py). Superuser is
 # reserved for the platform owner and is never grantable from the UI.
 
+# Admin choices when single admin already exists (admin role hidden)
+ROLE_CHOICES_ADMIN_EXISTS = ROLE_CHOICES  # No 'admin' option
+
+# Single admin enforcement helpers
+def _single_admin_block(role, instance):
+    """Return error message if promoting to admin violates single-admin rule."""
+    if role != 'admin':
+        return None
+    # If editing the existing admin, allow it
+    if instance and instance.pk:
+        try:
+            existing = User.objects.get(pk=instance.pk)
+            if is_client_admin(existing):
+                return None  # keeping existing admin
+        except User.DoesNotExist:
+            pass
+    # If another admin already exists, block
+    if admin_already_exists():
+        return 'Only one administrator is allowed in the system.'
+    return None
+
 
 def _clean_mobile(value):
     """Normalize an optional Indian mobile number to 10 digits."""
@@ -469,6 +495,17 @@ class StaffUserCreateForm(forms.Form):
                     f'This mobile is already on contact "{clash.name}". '
                     'Open that contact and use Portal Login Account to link '
                     'the person instead of creating a new login.')
+        # ---- Single Admin Enforcement ----
+        role = cleaned.get('role')
+        if role == 'admin':
+            existing = admin_already_exists()
+            # If somehow an instance with an existing admin user is passed,
+            # and that user is already the admin we're keeping, allow it.
+            inst = getattr(self, 'instance', None)
+            if inst and inst.pk and is_client_admin(inst):
+                pass  # keeping existing admin
+            elif existing:
+                self.add_error('role', 'Only one administrator is allowed in the system.')
         return cleaned
 
     def save(self, commit=True):
@@ -572,6 +609,10 @@ class StaffUserEditForm(forms.ModelForm):
         role = cleaned.get('role')
         if role == 'admin' and not self.allow_admin:
             self.add_error('role', 'Only an administrator can grant this role.')
+        # ---- Single Admin Enforcement ----
+        error = _single_admin_block(role, self.instance)
+        if error:
+            self.add_error('role', error)
         if (self.acting_user is not None
                 and self.instance.pk == self.acting_user.pk):
             # Compare against the role this account actually holds, not

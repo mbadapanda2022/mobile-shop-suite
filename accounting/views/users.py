@@ -176,7 +176,7 @@ def user_list(request):
 @handle_errors(default_redirect='accounting:user_list')
 def user_create(request):
     _require_user_manager(request)
-    allow_admin = can_manage_users(request.user)
+    allow_admin = can_manage_users(request.user) and not admin_already_exists()
     if request.method == 'POST':
         form = StaffUserCreateForm(request.POST, allow_admin=allow_admin)
         if form.is_valid():
@@ -249,12 +249,25 @@ def user_edit(request, pk):
 # ============================================================
 # 4. SET PASSWORD
 # ============================================================
+# Note: Per requirement "Admin changes own via verification/reset flow;
+# others via reset link/OTP", this view only allows changing one's own
+# password. Other users' passwords must be reset via the OTP flow
+# (password_reset_otp_request → verify_otp → reset_password_set).
 @login_required
 @csrf_protect
 @handle_errors(default_redirect='accounting:user_list')
 def user_set_password(request, pk):
     _require_user_manager(request)
     target = _manageable_user(request, pk)
+    # Restrict: only allow changing one's own password via this dashboard.
+    # Others use the OTP reset flow (see auth.py password_reset_* views).
+    if target.pk != request.user.pk:
+        messages.error(
+            request,
+            'Password changes for other users must use the OTP reset flow. '
+            'Use "Forgot Password" on the login screen.'
+        )
+        return redirect_to_staff('user_list')
     if request.method == 'POST':
         form = StaffUserPasswordForm(request.POST, user=target)
         if form.is_valid():
