@@ -160,3 +160,54 @@ def is_dashboard_user(user):
     the whole dashboard from the deployment account.
     """
     return is_staff_member(user)
+
+
+# ============================================================
+# SINGLE ADMIN ENFORCEMENT
+# ============================================================
+def get_existing_admin():
+    """Return the current admin user if one exists, else None."""
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    return User.objects.filter(
+        groups__name=ADMIN_GROUP_NAME,
+        is_superuser=False
+    ).first()
+
+
+def admin_already_exists():
+    """Check if an admin already exists in the system."""
+    return get_existing_admin() is not None
+
+
+def can_become_admin(user):
+    """Check if a user can be promoted to admin.
+
+    Only allowed if no admin exists yet. Platform owner is excluded.
+    """
+    if is_platform_owner(user):
+        return False
+    if is_client_admin(user):
+        return True  # Already admin, can stay admin
+    return not admin_already_exists()
+
+
+def can_self_change_role(user):
+    """Check if user can change their own role.
+
+    Admins cannot demote themselves (shop would lose admin access).
+    Platform owners cannot change role through dashboard.
+    """
+    if is_platform_owner(user):
+        return False
+    if is_client_admin(user):
+        return False  # Admin cannot demote themselves
+    return True
+
+
+def can_self_change_status(user):
+    """Check if user can change their own active status.
+
+    Users cannot deactivate themselves.
+    """
+    return False
