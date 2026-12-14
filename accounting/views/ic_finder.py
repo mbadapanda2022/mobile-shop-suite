@@ -1,7 +1,6 @@
 from django.http import Http404
 from django.shortcuts import render
-from .models import IcChip, IcPin
-from .models import FeatureFlag
+from ..models import IcChip, IcPin
 
 def ic_search(request):
     """IC Search - find chips by part number or marking code"""
