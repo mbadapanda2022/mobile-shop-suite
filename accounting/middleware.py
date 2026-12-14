@@ -44,6 +44,7 @@ class AccessControlMiddleware:
         'terms_of_service', 'return_policy',
         'demo_guide', 'keepalive', 'book_repair',
         'contact_message', 'validate_contact_field',
+        'tools_index', 'tools_detail',
         'ic_search', 'ic_pin_match', 'ic_pinout',
         'storefront_list', 'storefront_detail', 'product_enquiry', 'product_enquiry_form',
         'login', 'register', 'logout',

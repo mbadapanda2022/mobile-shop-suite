@@ -160,6 +160,13 @@ FEATURES = (
         group='Administration',
         prefixes=('/audit-log/', '/settings/audit-log/'),
     ),
+    Feature(
+        key='tool',
+        label='Tech Tools',
+        description='Public engineering calculators and IC marking finder.',
+        group='Public site',
+        prefixes=('/tools/',),
+    ),
 )
 
 FEATURES_BY_KEY = {f.key: f for f in FEATURES}
