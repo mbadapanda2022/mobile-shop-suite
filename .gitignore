@@ -106,3 +106,7 @@ demo_package/output/
 demo_package/deadline.txt
 *.zip
 *.tar.gz
+
+
+README-DEPLOY.md
+README.md

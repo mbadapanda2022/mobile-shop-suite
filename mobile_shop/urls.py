@@ -25,6 +25,7 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path('sitemap.xml', landing_views.sitemap_xml, name='sitemap'),
     path('robots.txt', landing_views.robots_txt, name='robots_txt'),
+    path('sw.js', landing_views.service_worker, name='service_worker'),
 
     # Public Landing Pages
     path('', landing_views.landing, name='home'),

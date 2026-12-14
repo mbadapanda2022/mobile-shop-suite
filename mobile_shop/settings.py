@@ -465,8 +465,8 @@ CSRF_FAILURE_VIEW = 'accounting.views.error_handlers.csrf_failure'
 # CSRF_TRUSTED_ORIGINS="https://site1,https://site2" (merged below).
 CSRF_TRUSTED_ORIGINS = [
     'https://srijagannathelectronics.onrender.com',
-    'https://shreejagannathelectronics.in',
-    'https://www.shreejagannathelectronics.in',
+    'https://srijagannathelectronics.in',
+    'https://www.srijagannathelectronics.in',
 ]
 
 # Also allow origins from ENV — future proof

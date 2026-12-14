@@ -1,0 +1,78 @@
+{
+    "name": "Shree Jagannath Mobile & Electronics",
+    "short_name": "SJME Repair",
+    "description": "Expert computer repair, laptop repair, printer repair, data recovery and LED TV repair. 19+ years experience, 9000+ repairs done.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#0b252b",
+    "theme_color": "#0f766e",
+    "orientation": "portrait-primary",
+    "scope": "/",
+    "icons": [
+        {
+            "src": "/static/images/icon-72.png",
+            "sizes": "72x72",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/images/icon-96.png",
+            "sizes": "96x96",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/images/icon-128.png",
+            "sizes": "128x128",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/images/icon-144.png",
+            "sizes": "144x144",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/images/icon-152.png",
+            "sizes": "152x152",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/images/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/images/icon-384.png",
+            "sizes": "384x384",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/images/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "categories": ["business", "utilities"],
+    "shortcuts": [
+        {
+            "name": "Book a Repair",
+            "short_name": "Book Repair",
+            "description": "Book a repair appointment",
+            "url": "/book-repair/",
+            "icons": [{ "src": "/static/images/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Track Repair",
+            "short_name": "Track",
+            "description": "Track your repair status",
+            "url": "/#track-repair",
+            "icons": [{ "src": "/static/images/icon-192.png", "sizes": "192x192" }]
+        }
+    ]
+}

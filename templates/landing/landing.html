@@ -149,13 +149,16 @@
                     {% if hero_url %}
 
 
-                        <img src="{{ hero_url }}" alt="Our technicians at work" class="hero-img" loading="eager" fetchpriority="high" decoding="async">
+                        <img src="{{ hero_url }}" alt="Our technicians at work" class="hero-img" loading="eager" fetchpriority="high" decoding="async" width="600" height="450">
 
 
                     {% else %}
 
 
-                        <img src="{% static 'images/hero-mobile-shop.svg' %}" alt="Mobile phones, accessories and repair service" class="hero-img" loading="eager" fetchpriority="high" decoding="async">
+                        <picture>
+                            <source srcset="{% static 'images/hero-mobile-shop.webp' %}" type="image/webp">
+                            <img src="{% static 'images/hero-mobile-shop.svg' %}" alt="Mobile phones, accessories and repair service" class="hero-img" loading="eager" fetchpriority="high" decoding="async" width="600" height="450">
+                        </picture>
 
 
                     {% endif %}
