@@ -1,0 +1,248 @@
+/* ================================================================
+   static/css/landing-vivid.css
+   Bold, attractive redesign for the public landing page.
+   Loaded LAST so it overrides everything.
+   ================================================================ */
+
+:root {
+    --lv-deep: #0b1626;
+    --lv-deep-2: #111f38;
+    --lv-teal: #0ea5a5;
+    --lv-teal-600: #0d9488;
+    --lv-amber: #f59e0b;
+    --lv-amber-glow: rgba(245, 158, 11, 0.35);
+    --lv-teal-glow: rgba(14, 165, 165, 0.35);
+    --lv-surface: #ffffff;
+    --lv-surface-2: #f7fafc;
+    --lv-text: #0f172a;
+    --lv-text-2: #475569;
+    --lv-muted: #64748b;
+    --lv-border: #e2e8f0;
+    --lv-radius: 18px;
+    --lv-shadow: 0 20px 40px -10px rgba(11, 22, 38, 0.12);
+    --lv-shadow-lg: 0 30px 60px -15px rgba(11, 22, 38, 0.18);
+    --lv-transition: 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: var(--lv-surface);
+    color: var(--lv-text);
+    line-height: 1.6;
+}
+
+.lp-section, .lp-section-soft {
+    position: relative;
+    overflow: hidden;
+}
+
+.container {
+    position: relative;
+    z-index: 2;
+}
+
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: auto;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    z-index: 9999;
+}
+
+/* 2. HERO SECTION */
+.hero-modern {
+    background: linear-gradient(135deg, #0b1626 0%, #111f38 50%, #1e3a5f 100%);
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-trust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.hero-eyebrow {
+    font-size: .85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--lv-teal-glow);
+    margin-bottom: 8px;
+}
+
+.hero-title {
+    font-size: clamp(2.5rem, 7vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+}
+
+.hero-sub {
+    font-size: clamp(1rem, 2.5vw, 1.25rem);
+    color: var(--lv-text-2);
+    margin-bottom: 24px;
+}
+
+.hero-badge-card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid var(--lv-border);
+    border-radius: var(--lv-radius);
+    padding: 10px 18px;
+    text-align: center;
+}
+
+.hero-badge-card h3 {
+    margin: 0 0 4px;
+    font-size: 1.1rem;
+}
+
+.hero-badge-card p {
+    margin: 0;
+    color: var(--lv-muted);
+    font-size: .95rem;
+}
+
+.hero-img-glow {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    filter: blur(160px);
+    opacity: 0.18;
+}
+
+.btn.btn-hero-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--lv-teal-glow);
+    color: #fff;
+    border: none;
+    border-radius: var(--lv-radius);
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+.btn.btn-hero-primary:hover {
+    transform: translateY(-2px);
+    background: var(--lv-teal-600);
+}
+.btn.btn-hero-ghost {
+    background: transparent;
+    color: var(--lv-teal);
+    border: 2px solid var(--lv-surface-2);
+    border-radius: var(--lv-radius);
+    font-weight: 500;
+}
+.btn.track-submit-btn {
+    width: 100%;
+    justify-content: center;
+}
+
+.trust-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.trust-item {
+    text-align: center;
+    padding: 12px 0;
+}
+
+.trust-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--lv-teal-glow);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    color: #fff;
+}
+
+#track-repair {
+    background: var(--lv-surface-2);
+    padding: 32px;
+    border-radius: var(--lv-radius);
+    margin: 40px auto 0;
+}
+
+.track-panel {
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.track-form-side { display: flex; gap: 12px; }
+.track-input { min-width: 200px; }
+.track-label { font-weight: 600; }
+
+.service-card {
+    background: var(--lv-surface);
+    border: 1px solid var(--lv-border);
+    border-radius: var(--lv-radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--lv-shadow-lg);
+}
+
+.service-media { text-align: center; margin-bottom: 12px; }
+.service-caption { font-weight: 600; margin: 0 0 8px; }
+
+.stats-band { background: var(--lv-surface-2); padding: 28px; text-align: center; }
+.stat-number { font-size: 2.8rem; font-weight: 800; color: var(--lv-teal); }
+.stat-divider { border-top: 1px solid var(--lv-border); margin: 16px 0; }
+.stat-label { font-size: .9rem; color: var(--lv-muted); margin-top: 4px; }
+
+.blog-preview { background: var(--lv-surface-2); padding: 28px; text-align: center; }
+
+.feature-card {
+    background: var(--lv-surface);
+    border: 1px solid var(--lv-border);
+    border-radius: var(--lv-radius);
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--lv-shadow-lg);
+}
+
+.feature-icon { font-size: 2.2rem; margin-bottom: 10px; }
+.feature-card h5 { margin: 0 0 6px; font-size: 1.2rem; }
+
+.testimonial-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.card { text-align: center; padding: 16px; border-radius: var(--lv-radius); }
+.card h6 { margin: 0 0 4px; font-size: 1.05rem; }
+
+.contact-panel { background: var(--lv-surface-2); padding: 20px; border-radius: var(--lv-radius); margin: 24px 0; }
+.panel-body { padding: 16px; border: 1px solid var(--lv-border); }
+#contactFormContainer { min-height: 300px; }
+
+.map-frame { text-align: center; height: 420px; background: var(--lv-surface-soft); color: var(--lv-muted); margin-top: 16px; }
+
+.cta-band { background: var(--lv-deep); color: var(--lv-text); padding: 24px; text-align: center; }
+.cta-band h2 { margin: 0 0 12px; font-size: 1.5rem; }
+
+footer {
+    background: var(--lv-surface-2);
+    border-top: 1px solid var(--lv-border);
+    padding: 24px 0;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .hero-title { font-size: 2.2rem; }
+    .hero-badge-card { padding: 8px 14px; }
+    .trust-grid { grid-template-columns: repeat(3, 1fr); }
+    .service-card { padding: 16px; }
+    .feature-card { padding: 16px; }
+    .stat-number { font-size: 2.4rem; }
+}

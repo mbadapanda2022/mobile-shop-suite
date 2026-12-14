@@ -17,6 +17,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/storefront.css' %}">
+<link rel="stylesheet" href="{% static 'css/landing-vivid.css' %}">
 {% endblock %}
 
 
@@ -122,13 +123,28 @@
                 <div class="hero-trust" aria-label="Why customers trust us">
 
 
-                    <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> 19+ Years Experience</span>
+                    <div class="trust-grid">
 
 
-                    <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> 9000+ Repairs Done</span>
+                        <div class="trust-item">
+                            <div class="trust-circle">19+</div>
+                            <span>Years Experience</span>
+                        </div>
 
 
-                    <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> 99% Satisfaction</span>
+                        <div class="trust-item">
+                            <div class="trust-circle">9000+</div>
+                            <span>Repairs Done</span>
+                        </div>
+
+
+                        <div class="trust-item">
+                            <div class="trust-circle">99%</div>
+                            <span>Satisfaction</span>
+                        </div>
+
+
+                    </div>
 
 
                 </div>
