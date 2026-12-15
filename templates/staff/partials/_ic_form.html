@@ -32,6 +32,127 @@
             </div>
             {% endfor %}
         </div>
+
+        {# ---------- Markings ---------- #}
+        <hr>
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <div>
+                <h6 class="mb-0 fw-bold"><i class="bi bi-upc-scan me-1"></i>Markings</h6>
+                <small class="text-muted">Codes printed on the package. The IC Finder matches on these.</small>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary"
+                    data-formset-add="markings">
+                <i class="bi bi-plus-lg"></i> Add marking
+            </button>
+        </div>
+        {{ markings.management_form }}
+        {% if markings.non_form_errors %}
+        <div class="alert alert-danger py-2 small">
+            {% for error in markings.non_form_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
+        <div id="markings-rows" data-formset-rows="markings">
+            {% for mform in markings %}
+            <div class="row g-2 mb-2 align-items-center formset-row">
+                {{ mform.id }}
+                <div class="col">
+                    {{ mform.code }}
+                    {% for error in mform.code.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-auto">
+                    <div class="form-check mb-0" title="Remove this marking">
+                        {{ mform.DELETE }}
+                        <label class="form-check-label small text-danger" for="{{ mform.DELETE.id_for_label }}">Remove</label>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <template id="markings-empty">
+            <div class="row g-2 mb-2 align-items-center formset-row">
+                <div class="col">{{ markings.empty_form.code }}</div>
+                <div class="col-auto">
+                    <div class="form-check mb-0" title="Remove this marking">
+                        {{ markings.empty_form.DELETE }}
+                        <label class="form-check-label small text-danger">Remove</label>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        {# ---------- Pins ---------- #}
+        <hr>
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <div>
+                <h6 class="mb-0 fw-bold"><i class="bi bi-cpu me-1"></i>Pins</h6>
+                <small class="text-muted">Pinout as the datasheet numbers it. Used by the pin-match lookup.</small>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary"
+                    data-formset-add="pins">
+                <i class="bi bi-plus-lg"></i> Add pin
+            </button>
+        </div>
+        {{ pins.management_form }}
+        {% if pins.non_form_errors %}
+        <div class="alert alert-danger py-2 small">
+            {% for error in pins.non_form_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
+        <div id="pins-rows" data-formset-rows="pins">
+            {% for pform in pins %}
+            <div class="row g-2 mb-2 align-items-start formset-row">
+                {{ pform.id }}
+                <div class="col-2">
+                    <label class="form-label small mb-0">Pin</label>
+                    {{ pform.number }}
+                    {% for error in pform.number.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-3">
+                    <label class="form-label small mb-0">Name</label>
+                    {{ pform.name }}
+                    {% for error in pform.name.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-3">
+                    <label class="form-label small mb-0">Function</label>
+                    {{ pform.function }}
+                    {% for error in pform.function.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-3">
+                    <label class="form-label small mb-0">Note</label>
+                    {{ pform.note }}
+                    {% for error in pform.note.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="col-1 text-end">
+                    <div class="form-check" title="Remove this pin">
+                        {{ pform.DELETE }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <template id="pins-empty">
+            <div class="row g-2 mb-2 align-items-start formset-row">
+                <div class="col-2">{{ pins.empty_form.number }}</div>
+                <div class="col-3">{{ pins.empty_form.name }}</div>
+                <div class="col-3">{{ pins.empty_form.function }}</div>
+                <div class="col-3">{{ pins.empty_form.note }}</div>
+                <div class="col-1 text-end">
+                    <div class="form-check" title="Remove this pin">
+                        {{ pins.empty_form.DELETE }}
+                    </div>
+                </div>
+            </div>
+        </template>
     </div>
 
     <div class="modal-footer">

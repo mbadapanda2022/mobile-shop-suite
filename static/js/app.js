@@ -386,6 +386,59 @@
     });
 
     // ================================================================
+    // DJANGO INLINE FORMSETS (add / remove rows)
+    // ----------------------------------------------------------------
+    // Delegated on document so it keeps working after an HTMX swap
+    // replaces the modal body. The template carries an <template> with
+    // __prefix__ placeholders; we clone it, renumber, and bump TOTAL_FORMS.
+    // ================================================================
+    function formsetTotalInput(prefix) {
+        return document.getElementById('id_' + prefix + '-TOTAL_FORMS');
+    }
+
+    document.addEventListener('click', function (evt) {
+        const addBtn = evt.target.closest('[data-formset-add]');
+        if (addBtn) {
+            const prefix = addBtn.getAttribute('data-formset-add');
+            const rows = document.querySelector('[data-formset-rows="' + prefix + '"]');
+            const tpl = document.getElementById(prefix + '-empty');
+            const total = formsetTotalInput(prefix);
+            if (!rows || !tpl || !total) return;
+
+            const index = parseInt(total.value, 10) || 0;
+            const html = tpl.innerHTML.replace(/__prefix__/g, String(index));
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = html.trim();
+            const row = wrapper.firstElementChild;
+            if (!row) return;
+
+            // Clear any value copied from the template (browsers may keep
+            // the empty_form's initial value in the cloned markup).
+            row.querySelectorAll('input, select, textarea').forEach(function (el) {
+                if (el.type === 'checkbox' || el.type === 'radio') {
+                    el.checked = false;
+                } else if (el.tagName === 'SELECT') {
+                    el.selectedIndex = 0;
+                } else {
+                    el.value = '';
+                }
+            });
+            rows.appendChild(row);
+            total.value = index + 1;
+
+            const firstInput = row.querySelector('input:not([type="hidden"]), select, textarea');
+            if (firstInput) firstInput.focus();
+            return;
+        }
+
+        const removeBtn = evt.target.closest('[data-formset-remove]');
+        if (removeBtn) {
+            const row = removeBtn.closest('.formset-row');
+            if (row) row.remove();
+        }
+    });
+
+    // ================================================================
     // CSRF TOKEN
     // ================================================================
     document.addEventListener('DOMContentLoaded', function () {

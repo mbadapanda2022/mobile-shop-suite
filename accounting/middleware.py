@@ -57,6 +57,10 @@ class AccessControlMiddleware:
         'post_list', 'category', 'tag', 'post_detail',
         'sitemap', 'robots_txt',
         'analytics_ping',
+        # The service worker must be fetchable without a session: the
+        # browser requests /sw.js with no cookies on update checks, and a
+        # redirect to /login/ hands it an HTML page instead of JavaScript.
+        'service_worker',
     })
 
     PUBLIC_NAMESPACES = frozenset({'account', 'tracking'})

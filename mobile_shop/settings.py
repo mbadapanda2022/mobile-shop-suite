@@ -141,6 +141,13 @@ import dj_database_url
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
+# A sqlite:// URL is a local-dev convenience, not a Postgres target. Treat it
+# as "no Postgres URL" so it falls through to the sqlite branch below, which
+# also applies the WAL/PRAGMA options. Parsing it through dj_database_url with
+# ssl_require=True crashed with "unexpected keyword argument 'sslmode'".
+if DATABASE_URL and DATABASE_URL.strip().lower().startswith('sqlite'):
+    DATABASE_URL = ''
+
 if DATABASE_URL:
     _db_config = dj_database_url.parse(
         DATABASE_URL,

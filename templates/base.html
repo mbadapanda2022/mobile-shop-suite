@@ -312,7 +312,7 @@
                         <span class="link-text">Chart of Accounts</span>
                     </a>
                 </li>
-                {% if features.ic_catalogue %}
+                {% if features.tool %}
                 <li>
                     <a href="{% url 'accounting:ic_catalogue' %}"
                     class="nav-link {% if request.resolver_match.url_name == 'ic_catalogue' %}active{% endif %}">
@@ -532,6 +532,23 @@
                 {% endfor %}
             {% endif %}
         });
+    </script>
+
+    <!-- One-time cleanup: drop any cache left by the old cache-first service
+         worker (it cached HTML, so a signed-out browser could replay a
+         signed-in page). The current worker only caches /static/ assets. -->
+    <script>
+        (function () {
+            if (!window.caches) return;
+            if (window.localStorage && localStorage.getItem('sw_cleanup_v2')) return;
+            caches.keys().then(function (keys) {
+                return Promise.all(keys.filter(function (k) {
+                    return k.indexOf('mobile-shop-static-v2') === -1;
+                }).map(function (k) { return caches.delete(k); }));
+            }).then(function () {
+                try { localStorage.setItem('sw_cleanup_v2', '1'); } catch (e) {}
+            }).catch(function () {});
+        })();
     </script>
 
     {% block extra_js %}

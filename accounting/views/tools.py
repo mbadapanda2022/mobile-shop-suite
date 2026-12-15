@@ -34,7 +34,7 @@ def _company_name():
 def shell_context(request, tool):
     """Context for the page shell, with per-tool SEO metadata when open."""
     company = _company_name()
-    index_title = 'Tech Tools | ' + company
+    index_title = 'Tools | ' + company
     if tool:
         title = f'{tool["seo_title"]} | {company}'
         description = tool['seo_description']

@@ -83,7 +83,6 @@
     <link rel="preload" as="style" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
     <link rel="preload" as="style" href="{% static 'css/landing-modern.css' %}">
     <link rel="preload" as="style" href="{% static 'css/landing-vivid.css' %}">
-    <link rel="preload" as="style" href="{% static 'css/landing-vivid.css' %}">
 
     <!-- ===== STYLESHEETS ===== -->
     <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
@@ -153,11 +152,11 @@
 
     {% block extra_js %}{% endblock %}
 
-    <!-- Service Worker Registration for Offline Caching -->
+    <!-- Service Worker: static assets only (never caches HTML or sessions) -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('/sw.js').catch(function() {
+                navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(function() {
                     // SW registration failed - silent fail
                 });
             });

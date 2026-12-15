@@ -38,6 +38,8 @@ from .models import (
     ContactMessage,
     FAQ,
     IcChip,
+    IcMarking,
+    IcPin,
     Invoice,
     InvoiceItem,
     NotificationPreference,
@@ -3409,6 +3411,61 @@ class IcChipForm(forms.ModelForm):
                 f'"{clash.first().part_number}".'
             )
         return part
+
+
+class IcMarkingForm(forms.ModelForm):
+    """One marking code printed on the IC package."""
+
+    class Meta:
+        model = IcMarking
+        fields = ['code']
+        widgets = {
+            'code': BS_TEXT(maxlength=24, placeholder='e.g. 3842, KA7500'),
+        }
+
+
+class IcPinForm(forms.ModelForm):
+    """One physical pin: its number, name and electrical role."""
+
+    # A blank option on purpose. Without it the select submits its first
+    # option ("vcc") even on an untouched extra row, so Django thinks the
+    # row has content and rejects the whole form for a missing pin number.
+    function = forms.ChoiceField(
+        choices=[('', 'Select function')] + list(IcChip.PIN_FUNCTION_CHOICES),
+        required=False,
+        widget=BS_SELECT(),
+    )
+
+    class Meta:
+        model = IcPin
+        fields = ['number', 'name', 'function', 'note']
+        widgets = {
+            'number': forms.NumberInput(
+                attrs={'class': 'form-control', 'min': '1', 'max': '128'}),
+            'name': BS_TEXT(maxlength=30, placeholder='e.g. VCC, GATE'),
+            'note': BS_TEXT(maxlength=160),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # A brand-new row starts with the field blank, so an untouched row
+        # compares equal to its initial and Django treats it as empty.
+        if not getattr(self.instance, 'pk', None):
+            self.initial['function'] = ''
+
+    def clean_function(self):
+        # Blank means "not chosen yet": the model default is 'other'.
+        return self.cleaned_data.get('function') or 'other'
+
+
+# Inline formsets for the staff IC catalogue form. extra=1 gives a blank
+# row to add; can_delete lets a row be removed without touching the rest.
+IcMarkingFormSet = forms.inlineformset_factory(
+    IcChip, IcMarking, form=IcMarkingForm, extra=1, can_delete=True,
+)
+IcPinFormSet = forms.inlineformset_factory(
+    IcChip, IcPin, form=IcPinForm, extra=1, can_delete=True,
+)
 
 
 class NotificationPreferenceForm(forms.ModelForm):

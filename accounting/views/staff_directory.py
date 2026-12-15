@@ -26,6 +26,7 @@ import logging
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -36,6 +37,8 @@ from ..forms import (
     AccountForm,
     AccountGroupForm,
     IcChipForm,
+    IcMarkingFormSet,
+    IcPinFormSet,
     NotificationPreferenceForm,
 )
 from ..models import (
@@ -338,8 +341,15 @@ def ic_list_partial(request):
 def ic_create(request):
     if request.method == 'POST':
         form = IcChipForm(request.POST)
-        if form.is_valid():
-            chip = form.save()
+        markings = IcMarkingFormSet(request.POST, prefix='markings')
+        pins = IcPinFormSet(request.POST, prefix='pins')
+        if form.is_valid() and markings.is_valid() and pins.is_valid():
+            with transaction.atomic():
+                chip = form.save()
+                markings.instance = chip
+                markings.save()
+                pins.instance = chip
+                pins.save()
             if is_htmx(request):
                 return _list_response(
                     request, 'staff/partials/_ic_list.html',
@@ -351,8 +361,10 @@ def ic_create(request):
             return redirect('accounting:ic_catalogue')
     else:
         form = IcChipForm()
+        markings = IcMarkingFormSet(prefix='markings')
+        pins = IcPinFormSet(prefix='pins')
     return render(request, 'staff/partials/_ic_form.html', {
-        'form': form, 'action': 'Add',
+        'form': form, 'markings': markings, 'pins': pins, 'action': 'Add',
     })
 
 
@@ -361,8 +373,15 @@ def ic_edit(request, pk):
     chip = get_object_or_404(IcChip, pk=pk)
     if request.method == 'POST':
         form = IcChipForm(request.POST, instance=chip)
-        if form.is_valid():
-            form.save()
+        markings = IcMarkingFormSet(request.POST, instance=chip, prefix='markings')
+        pins = IcPinFormSet(request.POST, instance=chip, prefix='pins')
+        if form.is_valid() and markings.is_valid() and pins.is_valid():
+            with transaction.atomic():
+                chip = form.save()
+                markings.instance = chip
+                markings.save()
+                pins.instance = chip
+                pins.save()
             if is_htmx(request):
                 return _list_response(
                     request, 'staff/partials/_ic_list.html',
@@ -374,8 +393,11 @@ def ic_edit(request, pk):
             return redirect('accounting:ic_catalogue')
     else:
         form = IcChipForm(instance=chip)
+        markings = IcMarkingFormSet(instance=chip, prefix='markings')
+        pins = IcPinFormSet(instance=chip, prefix='pins')
     return render(request, 'staff/partials/_ic_form.html', {
-        'form': form, 'action': 'Edit', 'chip': chip,
+        'form': form, 'markings': markings, 'pins': pins,
+        'action': 'Edit', 'chip': chip,
     })
 
 

@@ -77,13 +77,6 @@ FEATURES = (
         prefixes=('/products/', '/validate-category-field/'),
     ),
     Feature(
-        key='ic_catalogue',
-        label='IC catalogue',
-        description='The IC / chip reference catalogue and its lookup.',
-        group='Catalogue',
-        prefixes=('/ics/',),
-    ),
-    Feature(
         key='repairs',
         label='Repairs',
         description='Repair jobs, estimates, status tracking and warranty cards.',
@@ -162,10 +155,16 @@ FEATURES = (
     ),
     Feature(
         key='tool',
-        label='Tech Tools',
-        description='Public engineering calculators and IC marking finder.',
+        label='Tools',
+        description=(
+            'Public engineering calculators, the IC marking finder, and the '
+            'staff IC catalogue that feeds it.'
+        ),
         group='Public site',
-        prefixes=('/tools/',),
+        # The IC catalogue is not a separate product: it is the data behind
+        # the IC Finder, so it lives and dies with Tools. One switch, both
+        # URLs -- /tools/ and the staff /ics/ screens.
+        prefixes=('/tools/', '/ics/'),
     ),
 )
 

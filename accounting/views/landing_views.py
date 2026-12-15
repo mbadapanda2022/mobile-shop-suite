@@ -696,83 +696,27 @@ def manage_faqs(request):
 
 @require_GET
 def service_worker(request):
-    """Serve the service worker with correct headers."""
+    """Serve the service worker with headers that keep it fresh.
+
+    The worker itself is a static file (static/sw.js). It must never be
+    served with a long immutable cache: browsers check for a new worker on
+    every navigation, and a stale copy is how a bad caching rule outlives
+    the fix. `no-cache` still lets the browser keep a copy, it just has to
+    revalidate before using it.
+    """
     from django.conf import settings
-    from django.http import FileResponse
+    from django.http import FileResponse, Http404
     import os
-    
-    sw_path = os.path.join(settings.STATIC_ROOT, 'sw.js')
-    if not os.path.exists(sw_path):
-        # Fallback to static files dir in development
-        sw_path = os.path.join(settings.BASE_DIR, 'static', 'sw.js')
-    
-    if os.path.exists(sw_path):
-        response = FileResponse(open(sw_path, 'rb'), content_type='application/javascript')
-        response['Cache-Control'] = 'public, max-age=31536000, immutable'
-        response['Service-Worker-Allowed'] = '/'
-        return response
-    
-    # Fallback inline service worker
-    sw_content = """
-// Service Worker for Static Asset Caching
-const CACHE_NAME = 'mobile-shop-static-v1';
-const STATIC_ASSETS = [
-    '/static/bootstrap/css/bootstrap.min.css',
-    '/static/bootstrap-icons/bootstrap-icons.css',
-    '/static/css/custom.css',
-    '/static/css/landing-modern.css',
-    '/static/css/portal-modern.css',
-    '/static/bootstrap/js/bootstrap.bundle.min.js',
-    '/static/htmx/htmx.min.js',
-    '/static/js/app.js',
-    '/static/js/landing-public.js',
-];
 
-self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(STATIC_ASSETS))
-            .then(() => self.skipWaiting())
-    );
-});
+    candidates = []
+    if getattr(settings, 'STATIC_ROOT', None):
+        candidates.append(os.path.join(str(settings.STATIC_ROOT), 'sw.js'))
+    candidates.append(os.path.join(str(settings.BASE_DIR), 'static', 'sw.js'))
+    sw_path = next((p for p in candidates if os.path.exists(p)), None)
+    if not sw_path:
+        raise Http404('sw.js not found')
 
-self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        caches.keys().then((cacheNames) => {
-            return Promise.all(
-                cacheNames
-                    .filter((name) => name !== CACHE_NAME)
-                    .map((name) => caches.delete(name))
-            );
-        }).then(() => self.clients.claim())
-    );
-});
-
-self.addEventListener('fetch', (event) => {
-    if (event.request.method !== 'GET') return;
-    if (!event.request.url.startsWith('http')) return;
-
-    event.respondWith(
-        caches.match(event.request).then((cachedResponse) => {
-            if (cachedResponse) return cachedResponse;
-            return fetch(event.request).then((networkResponse) => {
-                if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
-                    return networkResponse;
-                }
-                const responseToCache = networkResponse.clone();
-                caches.open(CACHE_NAME).then((cache) => {
-                    cache.put(event.request, responseToCache);
-                });
-                return networkResponse;
-            }).catch(() => {
-                if (event.request.mode === 'navigate') return caches.match('/');
-            });
-        })
-    );
-});
-"""
-    from django.http import HttpResponse
-    response = HttpResponse(sw_content, content_type='application/javascript')
-    response['Cache-Control'] = 'public, max-age=31536000, immutable'
+    response = FileResponse(open(sw_path, 'rb'), content_type='application/javascript')
+    response['Cache-Control'] = 'no-cache, must-revalidate'
     response['Service-Worker-Allowed'] = '/'
     return response

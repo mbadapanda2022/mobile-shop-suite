@@ -159,10 +159,15 @@ class DisabledFeatureIsUnreachableTests(TestCase):
         set_enabled('shop', False)
         self.assertEqual(self.client.get('/shop/').status_code, 404)
 
-    def test_ic_catalogue_404s_when_off(self):
-        set_enabled('ic_catalogue', False)
+    def test_ic_catalogue_404s_when_tools_are_off(self):
+        # The IC catalogue is part of Tools, not a switch of its own.
+        set_enabled('tool', False)
         self.client.force_login(self.owner)
         self.assertEqual(self.client.get('/ics/').status_code, 404)
+
+    def test_tools_404_when_tools_are_off(self):
+        set_enabled('tool', False)
+        self.assertEqual(self.client.get('/tools/').status_code, 404)
 
     def test_audit_log_404s_when_off(self):
         set_enabled('audit_log', False)
@@ -198,9 +203,9 @@ class NavigationTests(TestCase):
         body = self.client.get(reverse('accounting:dashboard')).content.decode()
         self.assertNotIn('/blog/staff/manage/', body)
 
-    def test_ic_catalogue_nav_link_is_hidden_when_off(self):
+    def test_ic_catalogue_nav_link_is_hidden_when_tools_are_off(self):
         self.client.force_login(self.owner)
-        set_enabled('ic_catalogue', False)
+        set_enabled('tool', False)
         body = self.client.get(reverse('accounting:dashboard')).content.decode()
         self.assertNotIn('/ics/', body)
 

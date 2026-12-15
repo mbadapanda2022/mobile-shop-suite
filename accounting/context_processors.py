@@ -9,7 +9,7 @@ from .models import CompanyProfile
 def fix_url(url):
     """Repair malformed Cloudinary URLs (https:/ -> https://).
 
-    Idempotent: only adds the missing slash â€” already-correct URLs are
+    Idempotent: only adds the missing slash — already-correct URLs are
     left untouched (the old pattern matched `https://` too and produced
     `https:///`, which browsers cannot resolve).
     """
