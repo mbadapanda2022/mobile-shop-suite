@@ -21,7 +21,7 @@
                         {% if post.cover_image %}
                         <img src="{{ post.cover_image.url }}" alt="{{ post.title }}" class="rounded" style="width: 50px; height: 35px; object-fit: cover;">
                         {% else %}
-                        <img src="{% static 'images/blog-placeholder.png' %}" alt="{{ post.title }}" class="rounded" style="width: 50px; height: 35px; object-fit: cover;">
+                        <img src="{% static 'images/blog-placeholder.svg' %}" alt="{{ post.title }}" class="rounded" style="width: 50px; height: 35px; object-fit: cover;">
                         {% endif %}
                         <div>
                             <a href="{{ post.get_absolute_url }}" class="fw-medium text-decoration-none" target="_blank">{{ post.title|truncatechars:50 }}</a>

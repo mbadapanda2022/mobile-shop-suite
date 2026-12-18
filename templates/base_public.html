@@ -78,17 +78,19 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SJME Repair">
 
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    {# Preload only the above-the-fold CSS. portal-modern.css is print-media #}
+    {# (non-blocking), and landing-vivid.css only holds mobile media queries, #}
+    {# so preloading them competed with bootstrap for bandwidth. #}
     <link rel="preload" as="style" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
     <link rel="preload" as="style" href="{% static 'css/landing-modern.css' %}">
-    <link rel="preload" as="style" href="{% static 'css/landing-vivid.css' %}">
 
     <!-- ===== STYLESHEETS ===== -->
+    {# ?v=20261218 busts browser/white-noise caches after the 2026-12 #}
+    {# navbar overflow + preload fixes. Bump when these files change. #}
     <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'bootstrap-icons/bootstrap-icons.css' %}">
     <link rel="stylesheet" href="{% static 'css/custom.css' %}">
-    <link rel="stylesheet" href="{% static 'css/landing-modern.css' %}">
+    <link rel="stylesheet" href="{% static 'css/landing-modern.css' %}?v=20261218e">
     <link rel="stylesheet" href="{% static 'css/portal-modern.css' %}" media="print" onload="this.media='all'">
 
     <meta name="csrf-token" content="{{ csrf_token }}">
@@ -117,11 +119,11 @@
     </div>
 
     <!-- Scripts -->
-    <link rel="preload" as="script" href="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}">
-    <link rel="preload" as="script" href="{% static 'htmx/htmx.min.js' %}">
+    {# app.js is deferred but parsed early: it wires the theme toggle, which #}
+    {# must run before paint or dark-mode users get a white flash. #}
+    <script src="{% static 'js/app.js' %}" defer></script>
     <script src="{% static 'bootstrap/js/bootstrap.bundle.min.js' %}" defer></script>
     <script src="{% static 'htmx/htmx.min.js' %}" defer></script>
-    <script src="{% static 'js/app.js' %}" defer></script>
     <script src="{% static 'js/landing-public.js' %}" defer></script>
 
     <!-- Global HTMX CSRF Configuration & Messages to Toast Handler -->

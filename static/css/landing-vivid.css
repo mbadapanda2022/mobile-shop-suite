@@ -1,4 +1,15 @@
 /* Responsive improvements for mobile devices */
+@media (max-width: 991.98px) {
+    /* Navbar: on a phone the toggler + brand row is compact; drop link
+       gaps so the expanded menu does not wrap awkwardly. */
+    .public-navbar .navbar-nav {
+        gap: 0.1rem !important;
+    }
+    .public-navbar .nav-link {
+        padding-top: 0.55rem;
+        padding-bottom: 0.55rem;
+    }
+}
 @media (max-width: 768px) {
     .hero-modern {
         padding: 32px 20px 20px;

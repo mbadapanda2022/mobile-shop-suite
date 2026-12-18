@@ -127,19 +127,19 @@
 
 
                         <div class="trust-item">
-                            <div class="trust-circle">19+</div>
+                            <div class="trust-circle">{{ landing_stats.years_experience }}</div>
                             <span>Years Experience</span>
                         </div>
 
 
                         <div class="trust-item">
-                            <div class="trust-circle">9000+</div>
+                            <div class="trust-circle">{{ landing_stats.repairs_done }}</div>
                             <span>Repairs Done</span>
                         </div>
 
 
                         <div class="trust-item">
-                            <div class="trust-circle">99%</div>
+                            <div class="trust-circle">{{ landing_stats.satisfaction }}</div>
                             <span>Satisfaction</span>
                         </div>
 
@@ -153,7 +153,7 @@
             </div>
 
 
-            <div class="col-12 col-lg-6 mt-4 mt-lg-0">
+            <div class="col-12 col-lg-6 mt-5 mt-lg-0">
 
 
                 <div class="hero-visual mx-auto">
@@ -171,10 +171,7 @@
                     {% else %}
 
 
-                        <picture>
-                            <source srcset="{% static 'images/hero-mobile-shop.webp' %}" type="image/webp">
-                            <img src="{% static 'images/hero-mobile-shop.svg' %}" alt="Mobile phones, accessories and repair service" class="hero-img" loading="eager" fetchpriority="high" decoding="async" width="600" height="450">
-                        </picture>
+                        <img src="{% static 'images/hero-mobile-shop.svg' %}" alt="Mobile phones, accessories and repair service" class="hero-img" loading="eager" fetchpriority="high" decoding="async" width="600" height="450">
 
 
                     {% endif %}
@@ -189,7 +186,7 @@
                         <div>
 
 
-                            <strong>4.9 / 5</strong>
+                            <strong>{{ landing_stats.avg_rating }} / 5</strong>
 
 
                             <small>Average customer rating</small>
@@ -713,7 +710,7 @@
                 <div class="col-6 col-md-3 stat-tile">
 
 
-                    <div class="stat-number">19+</div>
+                    <div class="stat-number">{{ landing_stats.years_experience }}</div>
 
 
                     <p class="stat-label">Years Experience</p>
@@ -725,7 +722,7 @@
                 <div class="col-6 col-md-3 stat-tile stat-divider">
 
 
-                    <div class="stat-number">9000+</div>
+                    <div class="stat-number">{{ landing_stats.repairs_done }}</div>
 
 
                     <p class="stat-label">Repairs Done</p>
@@ -737,7 +734,7 @@
                 <div class="col-6 col-md-3 stat-tile stat-divider">
 
 
-                    <div class="stat-number">99%</div>
+                    <div class="stat-number">{{ landing_stats.satisfaction }}</div>
 
 
                     <p class="stat-label">Satisfaction Rate</p>
@@ -749,7 +746,7 @@
                 <div class="col-6 col-md-3 stat-tile stat-divider">
 
 
-                    <div class="stat-number">4.9★</div>
+                    <div class="stat-number">{{ landing_stats.avg_rating }}★</div>
 
 
                     <p class="stat-label">Average Rating</p>
@@ -809,7 +806,7 @@
                     <div class="feature-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></div>
 
 
-                    <h5>20+ Years Experience</h5>
+                    <h5>{{ landing_stats.years_experience }} Years Experience</h5>
 
 
                     <p>Trusted by hundreds of customers.</p>

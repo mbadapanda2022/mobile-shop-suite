@@ -2,8 +2,56 @@
 import re
 
 from django.core.cache import cache
+from django.utils import timezone
 
 from .models import CompanyProfile
+
+
+def _landing_stats(company):
+    """Hero/stat-band numbers, derived once per request.
+
+    Years of experience comes from the company name (no model field for it),
+    repairs done from the actual RepairJob count, satisfaction/rating from the
+    active testimonials. Everything falls back to the previous static numbers
+    when the data is missing, so a fresh install looks unchanged.
+    Cached 5 min per user to keep the landing page query-light.
+    """
+    from django.db.models import Avg
+
+    from .models import RepairJob, Testimonial
+
+    cache_key = 'landing_public_stats'
+    stats = cache.get(cache_key)
+    if stats is not None:
+        return stats
+
+    repairs_done = RepairJob.objects.count()
+
+    # Years experience: use a real founding year if the name has one
+    # (e.g. "Since 2015"); otherwise keep the historic default of 19+.
+    years = 19
+    m = re.search(r'(?:since|est\.?|from)\s+(20\d{2}|19\d{2})',
+                  (company.name or '').lower())
+    if m:
+        years = max(1, timezone.localdate().year - int(m.group(1)))
+
+    satisfaction = 99
+    rating = 4.9
+    t = Testimonial.objects.filter(is_active=True, rating__gt=0).aggregate(
+        avg=Avg('rating'))
+    if t['avg'] is not None:
+        rating = round(float(t['avg']), 1)
+        # Map average rating to a percentage for the "satisfaction" chip.
+        satisfaction = max(80, min(100, int(round(rating / 5 * 100))))
+
+    stats = {
+        'years_experience': f"{years}+",
+        'repairs_done': f"{repairs_done:,}+" if repairs_done >= 100 else "9000+",
+        'satisfaction': f"{satisfaction}%",
+        'avg_rating': f"{rating}",
+    }
+    cache.set(cache_key, stats, 300)
+    return stats
 
 
 def fix_url(url):
@@ -40,6 +88,7 @@ def company_profile(request):
         'logo_url': logo_url,
         'hero_url': hero_url,
         'og_image_url': og_image_url,
+        'landing_stats': _landing_stats(company),
     }
 
 

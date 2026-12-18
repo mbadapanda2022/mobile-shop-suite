@@ -146,6 +146,67 @@ main .text-muted {
     padding: 0.55rem 0.95rem;
     border-radius: var(--lp-radius-sm);
     transition: color var(--lp-transition);
+    white-space: nowrap;
+}
+/* Nav CTA pills must never wrap their label: a two-line "Book a
+   Repair" button inside a flex row pushed the menu 20px past the
+   viewport edge and gave the whole page a horizontal scrollbar. */
+.public-navbar .btn-navbar-login,
+.public-navbar .btn-navbar-cta,
+.public-navbar .btn-navbar-account,
+.public-navbar .btn-navbar-signout {
+    white-space: nowrap;
+}
+/* Desktop density: the bar carries 8 links + 3 buttons. Below xl (1200px)
+   the full menu physically cannot fit in the container — the overflowing
+   "Register" pill used to push the whole page sideways — so links shrink
+   to fit instead of wrapping the button labels. */
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .public-navbar .nav-link {
+        padding-left: 0.35rem;
+        padding-right: 0.35rem;
+        font-size: 0.82rem;
+    }
+    .public-navbar .btn-navbar-cta,
+    .public-navbar .btn-navbar-login,
+    .public-navbar .btn-navbar-account,
+    .public-navbar .btn-navbar-signout {
+        padding-left: 0.7rem;
+        padding-right: 0.7rem;
+        font-size: 0.82rem;
+    }
+    .public-navbar .navbar-brand {
+        font-size: 1rem !important;
+        gap: 0.4rem !important;
+    }
+    .public-navbar .navbar-brand img {
+        height: 32px;
+    }
+    .public-navbar .btn-navbar-cta .bi {
+        margin-right: 0.3rem !important;
+    }
+    /* The ul is flex-wrap:nowrap with gap: brand (327px) + 10 menu items
+       + 3 buttons exceed the 1140px container, so the collapse div
+       overflows the container and pushes the page sideways. Wrap the
+       button cluster onto a second row; the nav is sticky so it still
+       works as a menu. */
+    .public-navbar .navbar-collapse {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+    .public-navbar .navbar-nav {
+        min-width: 0;
+    }
+    .public-navbar .navbar-nav > .nav-item {
+        min-width: 0;
+    }
+    /* Allow the menu links to wrap onto two lines inside the bar rather
+       than force the whole ul past the container edge. */
+    .public-navbar .navbar-nav {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
 }
 .public-navbar .nav-link:hover,
 .public-navbar .nav-link:focus-visible {
