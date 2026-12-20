@@ -28,8 +28,11 @@
                 <td class="text-center">
                     {% if not job.is_invoiced %}
                         <button type="button"
-                                class="btn btn-sm btn-outline-danger remove-part-btn"
-                                data-url="{% url 'accounting:remove_repair_part' part.pk %}"
+                                class="btn btn-sm btn-outline-danger"
+                                hx-delete="{% url 'accounting:remove_repair_part' part.pk %}"
+                                hx-target="#parts-container"
+                                hx-swap="innerHTML"
+                                hx-confirm="Remove this part from the repair?"
                                 title="Remove Part">
                             <i class="bi bi-trash"></i>
                         </button>
@@ -143,21 +146,10 @@
 <script>
 (function() {
     'use strict';
-
-    if (window.__partsRemoveInit) return;
-    window.__partsRemoveInit = true;
-
-    document.body.addEventListener('click', function(e) {
-        const btn = e.target.closest('.remove-part-btn');
-        if (!btn) return;
-        e.preventDefault();
-
-        if (!confirm('Remove this part from the repair?')) return;
-
-        htmx.ajax('POST', btn.dataset.url, {
-            target: '#parts-container',
-            swap: 'innerHTML'
-        });
-    });
+    // NOTE: the delete button is a native HTMX element now
+    // (hx-delete + hx-confirm + hx-target="#parts-container"), so no
+    // manual JS click handler is needed. HTMX sends the DELETE itself,
+    // the server swaps only this section + refreshes the sidebar totals
+    // out-of-band, and the page never reloads.
 })();
 </script>

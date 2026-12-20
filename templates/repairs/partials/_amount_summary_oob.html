@@ -1,0 +1,76 @@
+
+{% load math_filters %}
+<div id="financial-summary-swap" hx-swap-oob="true"
+     hx-swap="outerHTML">
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-currency-rupee text-success me-2"></i>Financial Summary
+            </h5>
+        </div>
+        <div class="card-body">
+
+            <!-- Top Stats: Pre-tax breakdown -->
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="p-3 bg-light rounded-3 text-center">
+                        <small class="text-muted d-block">Parts (pre-tax)</small>
+                        <span class="fw-bold fs-5">₹{{ job.parts_total|rupee }}</span>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 bg-light rounded-3 text-center">
+                        <small class="text-muted d-block">Services (pre-tax)</small>
+                        <span class="fw-bold fs-5">₹{{ job.services_total|rupee }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Amount -->
+            {% if job.is_invoiced %}
+            <div class="p-3 bg-success text-white rounded-3 text-center mb-2">
+                <small class="d-block opacity-75">
+                    <i class="bi bi-receipt me-1"></i>Invoiced Amount (incl. tax)
+                </small>
+                <span class="fw-bold fs-3">₹{{ job.display_amount|rupee }}</span>
+                <div class="mt-1">
+                    <a href="{% url 'accounting:invoice_detail' job.invoice.pk %}"
+                       class="text-white text-decoration-underline small">
+                        View Invoice {{ job.invoice.invoice_number }} →
+                    </a>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mb-1">
+                <span>Base Amount (pre-tax)</span>
+                <span>₹{{ job.base_amount|rupee }}</span>
+            </div>
+            {% else %}
+            <div class="p-3 bg-primary text-white rounded-3 text-center mb-2">
+                <small class="d-block opacity-75">Estimated Final (pre-tax)</small>
+                <span class="fw-bold fs-3">₹{{ job.base_amount|rupee }}</span>
+                <div class="small mt-1 opacity-75">GST will be added on invoice</div>
+            </div>
+            {% endif %}
+
+            {% if job.estimated_cost %}
+                <hr>
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-muted">Original Estimate</span>
+                    <span class="fw-bold">₹{{ job.estimated_cost|rupee }}</span>
+                </div>
+                {% if job.final_amount %}
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-muted">Actual (base)</span>
+                    <span class="fw-bold">₹{{ job.base_amount|rupee }}</span>
+                </div>
+                <div class="d-flex justify-content-between small">
+                    <span class="text-muted">Difference</span>
+                    <span class="fw-bold {% if job.estimated_cost and job.final_amount and job.base_amount > job.estimated_cost %}text-danger{% else %}text-success{% endif %}">
+                        {% if job.base_amount > job.estimated_cost %}+{% endif %}₹{{ job.base_amount|floatformat:2 }}
+                    </span>
+                </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>

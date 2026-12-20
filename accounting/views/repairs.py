@@ -31,6 +31,7 @@ from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
@@ -45,6 +46,65 @@ from ..utils.notification_helpers import send_notification_to_contact
 from .utils import htmx_field_error_response, htmx_response, is_htmx, redirect_to_staff, toast_only_response
 
 logger = logging.getLogger(__name__)
+
+
+# ════════════════════════════════════════════════════════════
+# HELPER: Partial swap (no full-page reload after add/remove)
+# ════════════════════════════════════════════════════════════
+def _item_section_context(job):
+    """
+    Fresh context for the parts/services section partials, plus the
+    HX-Out-of-Items swaps that refresh the summary sidebar totals
+    without reloading the whole page.
+    """
+    parts = job.parts.select_related('product').all()
+    parts_total = parts.aggregate(total=Sum('line_total'))['total'] or Decimal('0')
+
+    services = job.services.select_related('product').all()
+    services_total = services.aggregate(total=Sum('line_total'))['total'] or Decimal('0')
+
+    job.refresh_from_db(fields=['final_amount'])
+
+    return {
+        'job': job,
+        'parts': parts,
+        'parts_total': parts_total,
+        'services': services,
+        'services_total': services_total,
+    }
+
+
+def _item_section_response(request, job, toast, target_id):
+    """
+    Swap ONLY the relevant section container (#parts-container or
+    #services-container) with its fresh partial, fire a toast, and
+    refresh the sidebar amount summary via HTMX out-of-band markup.
+    No HX-Redirect → no page reload → scroll position stays put.
+    """
+    context = _item_section_context(job)
+
+    primary = ('parts_with_totals.html' if target_id == 'parts-container'
+               else 'services_with_totals.html')
+    response = render(request, f'repairs/partials/{primary}', context)
+    response['HX-Trigger'] = json.dumps({'showToast': toast})
+    response['HX-Retarget'] = f'#{target_id}'
+
+    # Out-of-band: always refresh the sidebar amount summary so the
+    # Est. Final / totals stay correct without a reload.
+    oob = render_to_string(
+        'repairs/partials/_amount_summary_oob.html', context, request=request,
+    )
+    response.content = (response.content.decode() + oob).encode()
+    return response
+
+
+def _amount_summary_oob(request, job):
+    """Financial Summary sidebar markup for out-of-band swaps (no reload)."""
+    return render_to_string(
+        'repairs/partials/_amount_summary_oob.html',
+        {'job': job},
+        request=request,
+    )
 
 
 # ════════════════════════════════════════════════════════════
@@ -1280,6 +1340,26 @@ def update_repair_status(request, pk):
         else:
             extra[field] = raw
 
+    # ── Estimated cost / amount (optional, from the status modal) ──
+    # The status modal carries an "Estimated Cost (₹)" field so the estimate
+    # can be updated at the same time as the status. Empty = leave untouched.
+    est_raw = (request.POST.get('estimated_cost') or '').strip()
+    if est_raw:
+        try:
+            est_value = Decimal(est_raw)
+        except InvalidOperation:
+            return toast_only_response(
+                {'level': 'danger', 'message': 'Invalid estimate amount.'},
+                status=400,
+            )
+        if est_value < 0:
+            return toast_only_response(
+                {'level': 'danger',
+                 'message': 'Estimated cost cannot be negative.'},
+                status=400,
+            )
+        extra['estimated_cost'] = est_value
+
     if new_status == 'cancelled':
         extra['cancellation_reason'] = cancel_reason
 
@@ -1426,15 +1506,18 @@ def add_repair_part(request, pk):
             )
 
             if is_htmx(request):
-                response = HttpResponse()
-                response['HX-Redirect'] = reverse('accounting:repair_detail', args=[job.pk])
-                response['HX-Trigger'] = json.dumps({
-                    'closeModal': '',
-                    'showToast': {
+                # No HX-Redirect: swap only the parts section + refresh the
+                # sidebar totals out-of-band, so the page does NOT reload and
+                # the user stays at the same scroll position.
+                response = _item_section_response(
+                    request, job,
+                    toast={
                         'level': 'success',
                         'message': f'Part "{product.name}" added. Stock updated.',
                     },
-                })
+                    target_id='parts-container',
+                )
+                response['HX-Trigger-After-Swap'] = json.dumps({'closeModal': ''})
                 return response
 
             messages.success(request, f"Part '{product.name}' added successfully.")
@@ -1493,30 +1576,16 @@ def remove_repair_part(request, part_pk):
     )
 
     if is_htmx(request):
-        # Reload parts table with fresh totals — MUST include services
-        # because parts_with_totals.html footer renders them too.
-        parts = job.parts.select_related('product').all()
-        parts_total = parts.aggregate(total=Sum('line_total'))['total'] or Decimal('0')
-
-        services = job.services.select_related('product').all()
-        services_total = services.aggregate(total=Sum('line_total'))['total'] or Decimal('0')
-
-        job.refresh_from_db(fields=['final_amount'])
-
-        response = render(request, 'repairs/partials/parts_with_totals.html', {
-            'parts': parts,
-            'job': job,
-            'parts_total': parts_total,
-            'services': services,
-            'services_total': services_total,
-        })
-        response['HX-Trigger'] = json.dumps({
-            'showToast': {
+        # Swap only the parts section + refresh sidebar totals OOB —
+        # no page reload, scroll stays put.
+        return _item_section_response(
+            request, job,
+            toast={
                 'level': 'success',
                 'message': f'Part "{product.name}" removed successfully.',
             },
-        })
-        return response
+            target_id='parts-container',
+        )
 
     messages.success(request, f'Part "{product.name}" removed successfully.')
     return redirect_to_staff('repair_detail', pk=job.pk)
@@ -1565,15 +1634,18 @@ def add_repair_service(request, pk):
             )
 
             if is_htmx(request):
-                response = HttpResponse()
-                response['HX-Redirect'] = reverse('accounting:repair_detail', args=[job.pk])
-                response['HX-Trigger'] = json.dumps({
-                    'closeModal': '',
-                    'showToast': {
+                # No HX-Redirect: swap only the services section + refresh
+                # sidebar totals out-of-band, so no page reload and the user
+                # stays at the same scroll position.
+                response = _item_section_response(
+                    request, job,
+                    toast={
                         'level': 'success',
                         'message': f'Service "{product.name}" added.',
                     },
-                })
+                    target_id='services-container',
+                )
+                response['HX-Trigger-After-Swap'] = json.dumps({'closeModal': ''})
                 return response
 
             messages.success(request, f"Service '{product.name}' added successfully.")
@@ -1633,26 +1705,14 @@ def remove_repair_service(request, service_pk):
     )
 
     if is_htmx(request):
-        parts = job.parts.select_related('product').all()
-        parts_total = parts.aggregate(total=Sum('line_total'))['total'] or Decimal('0')
-        services = job.services.select_related('product').all()
-        services_total = services.aggregate(total=Sum('line_total'))['total'] or Decimal('0')
-        job.refresh_from_db(fields=['final_amount'])
-
-        response = render(request, 'repairs/partials/services_with_totals.html', {
-            'services': services,
-            'job': job,
-            'services_total': services_total,
-            'parts': parts,
-            'parts_total': parts_total,
-        })
-        response['HX-Trigger'] = json.dumps({
-            'showToast': {
+        return _item_section_response(
+            request, job,
+            toast={
                 'level': 'success',
                 'message': f'Service "{product.name}" removed.',
             },
-        })
-        return response
+            target_id='services-container',
+        )
 
     messages.success(request, f'Service "{product.name}" removed successfully.')
     return redirect_to_staff('repair_detail', pk=job.pk)
@@ -3259,7 +3319,7 @@ def quick_update_repair(request, pk):
 
     if is_htmx(request):
         response = HttpResponse()
-        response['HX-Redirect'] = reverse('accounting:repair_detail', args=[job.pk])
+        response['HX-Reswap'] = 'none'
         response['HX-Trigger'] = json.dumps({
             'closeModal': '',
             'showToast': {
@@ -3267,6 +3327,9 @@ def quick_update_repair(request, pk):
                 'message': 'Repair updated successfully.',
             },
         })
+        # Refresh the Financial Summary sidebar out-of-band so a changed
+        # estimate shows up immediately — no page reload.
+        response.content = _amount_summary_oob(request, job).encode()
         return response
 
     messages.success(request, "Repair updated successfully.")

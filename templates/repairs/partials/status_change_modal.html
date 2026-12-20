@@ -37,6 +37,24 @@
 
         <p class="text-muted small mb-3">{{ config.description }}</p>
 
+        {# ═══════════ ESTIMATE / AMOUNT (all statuses) ═══════════ #}
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label for="id_status_estimated_cost" class="form-label fw-semibold">
+                    Estimated Cost / Amount (₹)
+                </label>
+                <input type="number" name="estimated_cost"
+                       id="id_status_estimated_cost"
+                       class="form-control" step="0.01" min="0"
+                       value="{{ job.estimated_cost|default_if_none:'' }}"
+                       placeholder="e.g., 1500">
+                <div id="field-status-estimated_cost" class="invalid-feedback d-block"></div>
+                <small class="text-muted">
+                    Optional — This will also update the estimate.
+                </small>
+            </div>
+        </div>
+
         {# ═══════════ RECEIVED ═══════════ #}
         {% if new_status == 'received' %}
         <div class="row g-3">
