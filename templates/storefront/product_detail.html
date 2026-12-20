@@ -161,7 +161,7 @@
                 <tr><th>Unit</th><td>{{ product.get_unit_display }}</td></tr>
 
 
-                {% if product.description %}<tr><th>Description</th><td>{{ product.description|linebreaksbr }}</td></tr>{% endif %}
+                {% if product.description %}<tr><th>Description</th><td>{{ product.description|safe }}</td></tr>{% endif %}
 
 
             </tbody>

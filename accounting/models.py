@@ -401,7 +401,7 @@ class CompanyProfile(SoftDeleteModel):
                                   help_text="Full public URL of this site, e.g. https://yourdomain.in — used in emails and WhatsApp messages.")
     tagline = models.CharField(max_length=255, blank=True, default="Expert chip-level repair, sales, and service for all brands.")
     hero_image = models.ImageField(upload_to='company_hero/', blank=True, null=True)
-    about_text = models.TextField(blank=True)
+    about_text = CKEditor5Field(blank=True, config_name='extends')
     google_map_embed = models.TextField(blank=True)
     working_hours = models.CharField(max_length=100, blank=True, default="Mon–Sat: 10:00 AM – 8:00 PM")
     facebook_url = models.URLField(blank=True)
@@ -1055,7 +1055,7 @@ class Product(SoftDeleteModel):
     is_service = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     image = models.ImageField(upload_to='products/', null=True, blank=True)
-    description = models.TextField(null=True, blank=True)
+    description = CKEditor5Field(null=True, blank=True, config_name='default')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

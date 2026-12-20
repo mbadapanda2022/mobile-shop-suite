@@ -87,7 +87,7 @@
             </h6>
             {% if product.description %}
                 <div class="border rounded p-3 bg-light">
-                    {{ product.description|linebreaks }}
+                    {{ product.description|safe }}
                 </div>
             {% else %}
                 <p class="text-muted small mb-0 fst-italic">

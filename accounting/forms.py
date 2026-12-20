@@ -999,10 +999,9 @@ class CompanyProfileForm(forms.ModelForm):
                 'class': 'form-control',
                 'accept': 'image/jpeg,image/png,image/webp',
             }),
-            'about_text': forms.Textarea(attrs={
-                'class': 'form-control', 'rows': 4,
-                'placeholder': 'About the company',
-            }),
+            # Rich text (CKEditor 5, full-featured 'extends' config) instead
+            # of a plain textarea. The model field now provides the widget;
+            # no override here so {{ form.media }} loads the editor bundle.
             'google_map_embed': forms.Textarea(attrs={
                 'class': 'form-control', 'rows': 4,
                 'placeholder': 'Paste iframe code',
@@ -1374,10 +1373,8 @@ class ProductForm(forms.ModelForm):
                 'accept': 'image/jpeg,image/png,image/webp',
                 'id': 'id_image',
             }),
-            'description': forms.Textarea(attrs={
-                'class': 'form-control', 'rows': 3,
-                'placeholder': 'Optional product/service description',
-            }),
+            # description: CKEditor 5 widget comes from the model field
+            # (CKEditor5Field) — no textarea override.
         }
 
     def __init__(self, *args, **kwargs):

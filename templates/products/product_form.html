@@ -11,6 +11,7 @@
       hx-swap="innerHTML"
       novalidate>
     {% csrf_token %}
+    {{ form.media }}
 
     <div class="modal-header bg-primary text-white">
         <h5 class="modal-title">
@@ -223,15 +224,13 @@
             </div>
         </div>
 
-        <!-- Row 7: Description (NEW) -->
+        <!-- Row 7: Description (rich text — CKEditor 5) -->
         <div class="row g-3 mt-3">
             <div class="col-12">
                 <label for="id_description" class="form-label fw-semibold">
                     <i class="bi bi-card-text me-1"></i>Description
                 </label>
-                <textarea name="description" id="id_description" rows="4"
-                          class="form-control {% if form.description.errors %}is-invalid{% endif %}"
-                          placeholder="Product details, specs, warranty info, etc.">{{ product.description|default:'' }}</textarea>
+                {{ form.description }}
                 {% if form.description.errors %}
                 <div class="invalid-feedback d-block">
                     {{ form.description.errors|join:", " }}

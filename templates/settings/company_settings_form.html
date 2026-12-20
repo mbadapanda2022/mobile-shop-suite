@@ -6,10 +6,11 @@
       hx-swap="innerHTML"
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     {% csrf_token %}
-    
+    {{ form.media }}
+
     <div class="row">
         {% for field in form %}
-        <div class="col-md-6 mb-3">
+        <div class="col-md-6 mb-3{% if field.name == 'about_text' %} col-12{% endif %}">
             <label for="{{ field.id_for_label }}" class="form-label fw-bold">{{ field.label }}</label>
             {{ field }}
             <div id="field-{{ field.name }}">
