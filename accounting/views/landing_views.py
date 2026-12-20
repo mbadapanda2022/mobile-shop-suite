@@ -8,6 +8,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse
 from django.forms import modelform_factory
 from django.template.loader import render_to_string
+from django.utils.html import strip_tags
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods, require_GET
 from django.contrib.admin.views.decorators import staff_member_required
@@ -61,9 +62,12 @@ def landing(request):
         shop_categories.append({'category': None, 'products': uncategorised})
     shop_categories = shop_categories[:6]
 
+    # about_text is a CKEditor5Field (HTML); meta/OG/JSON-LD tags must be
+    # plain text, so strip markup for description snippets.
+    about_plain = strip_tags(company.about_text).strip() if company.about_text else ''
     meta = {
         'title': company.meta_title or f"{company.name} – Laptop & Printer Repair",
-        'description': company.meta_description or company.about_text or "Expert chip-level repair...",
+        'description': company.meta_description or about_plain or "Expert chip-level repair...",
         'keywords': company.meta_keywords or "laptop repair, printer repair, computer service...",
         'og_image': company.og_image.url if company.og_image else None,
         'og_url': request.build_absolute_uri('/'),
