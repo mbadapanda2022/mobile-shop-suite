@@ -14,7 +14,7 @@
                     {{ company.name|default:"My Company" }}
                 </h5>
                 <div class="footer-heading-rule" aria-hidden="true"></div>
-                <p class="footer-about">{{ company.about_text|default:"Your trusted repair partner since 2015. We combine technical expertise with genuine care for your devices." }}</p>
+                <p class="footer-about">{{ company.about_text|striptags|truncatewords:40|default:"Your trusted repair partner since 2015. We combine technical expertise with genuine care for your devices." }}</p>
 
                 <!-- Social Links + Google Review -->
                 <div class="d-flex gap-2 mt-4 flex-wrap align-items-center">
