@@ -81,7 +81,7 @@
                 <p class="hero-sub">
 
 
-                    {{ company.about_text|striptags|truncatewords:30|default:"Expert chip-level repair, sales, and service for all brands. Quick turnaround & guaranteed quality." }}
+                    {{ company.about_text|safe|default:"Expert chip-level repair, sales, and service for all brands. Quick turnaround & guaranteed quality." }}
 
 
                 </p>
