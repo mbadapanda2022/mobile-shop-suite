@@ -6,10 +6,10 @@ Repo: `mbadapanda2022/mobile-shop-suite` · Branch: **`main`** · Region: **Oreg
 
 ---
 
-## 0. Deploy se pehle: branch check (ye sabse zaroori hai)
+## 0. Before deploying: branch check (this is important)
 
-Render `main` branch se deploy karta hai. Aapka local checkout `clean-main` pe hai,
-aur usme wo saare fixes hain jo abhi tak **commit nahi hue**:
+Render deploys from the `main` branch. Your local checkout is on `clean-main`,
+and it contains all the fixes that have not yet been **committed**:
 
 ```
  M Procfile
@@ -26,14 +26,14 @@ aur usme wo saare fixes hain jo abhi tak **commit nahi hue**:
 ?? README-DEPLOY.md
 ```
 
-Agar aap aise hi deploy karein, Render purana code chalayega jisme:
+If you deploy as-is, Render will run the old code in which:
 
-- `wsgi.py` me `computer_repair.settings` likha hai → **gunicorn boot hi nahi hoga**
-- `ProductForm` me `image` field nahi hai → **staff image add nahi kar payega**
-- `product_image` filter nahi hai → **storefront pe image nahi dikhegi**
-- `build.sh` purana hai → migrations nahi chalenge
+- `wsgi.py` has `computer_repair.settings` written in it → **gunicorn will not boot at all**
+- `ProductForm` has no `image` field → **staff will not be able to add images**
+- There is no `product_image` filter → **the image will not appear on the storefront**
+- `build.sh` is old → migrations will not run
 
-Isliye pehle commit + push:
+So first commit and push:
 
 ```powershell
 cd E:\MOBILE_SHOP
@@ -42,35 +42,35 @@ git commit -m "Add product image upload with WebP compression, Cloudinary storag
 git push origin clean-main:main
 ```
 
-Ye `clean-main` ka content `main` pe bhej dega. Push ke baad Render
-(Auto-Deploy = On Commit) khud build shuru kar dega.
+This sends the content of `clean-main` to `main`. After the push, Render
+(Auto-Deploy = On Commit) will start the build automatically.
 
-> **Note:** local `main` branch purane `computer_repair` layout wali hai aur
-> `clean-main` se divergent hai. Upar wala command `clean-main` ko seedha
-> `main` pe push karta hai, isliye local `main` ko chhoona nahi padta.
+> **Note:** The local `main` branch is the old `computer_repair` layout and
+> is divergent from `clean-main`. The command above pushes `clean-main` directly
+> to `main`, so you do not need to touch the local `main`.
 
 ---
 
-## 1. Build Command — `./build.sh` nahi, `bash build.sh`
+## 1. Build Command — not `./build.sh`, use `bash build.sh`
 
-Aapne `./build.sh` rakha hai. Render pe ye `Permission denied` de sakta hai.
-`build.sh` git me executable (`100755`) hai, par Render ka build shell isme
-fail karta hai jab checkout permissions lose ho jaayein.
+You have set `./build.sh`. On Render this can give `Permission denied`.
+`build.sh` is executable in git (`100755`), but Render's build shell
+fails on it when the checkout loses permissions.
 
-**Build Command ye rakhein:**
+**Set the Build Command to:**
 
 ```
 bash build.sh
 ```
 
-`bash` explicitly likhne se execute-bit ki zarurat hi nahi padti.
+Writing `bash` explicitly means you do not need the execute-bit at all.
 
 ---
 
 ## 2. Environment Variables
 
 Render Dashboard → service → **Environment** → *Add Environment Variable*.
-Neeche har row ek variable hai: **Key** aur **Value**.
+Each row below is one variable: **Key** and **Value**.
 
 ### Django core
 
@@ -82,13 +82,13 @@ Neeche har row ek variable hai: **Key** aur **Value**.
 | `DJANGO_ALLOWED_HOSTS` | `srijagannathelectronics.onrender.com,.onrender.com` |
 | `CSRF_TRUSTED_ORIGINS` | `https://srijagannathelectronics.onrender.com` |
 
-`DJANGO_SECRET_KEY` Render dashboard me daalein, repo me nahi. Naya banane ke liye:
+Put `DJANGO_SECRET_KEY` in the Render dashboard, not in the repo. To generate a new one:
 
 ```powershell
 python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
 ```
 
-Ek hi baar banayein aur usi ko rakhein — badalne se existing sessions invalid ho jaate hain.
+Generate it once and keep using the same one — changing it invalidates existing sessions.
 
 ### Database (Supabase — transaction pooler)
 
@@ -96,10 +96,10 @@ Ek hi baar banayein aur usi ko rakhein — badalne se existing sessions invalid 
 |---|---|
 | `DATABASE_URL` | `postgresql://postgres.<project-ref>:<db-password>@aws-0-<region>.pooler.supabase.com:6543/postgres` |
 
-**Pooler host, port 6543.** Direct host `db.<project-ref>.supabase.co`
-IPv6-only hai aur Render pe resolve nahi hota — verified. Port 6543 transaction
-pooler hai jo prepared statements support nahi karta; `settings.py` port 6543
-dekh kar unhe khud disable kar deta hai.
+**Pooler host, port 6543.** The direct host `db.<project-ref>.supabase.co`
+is IPv6-only and does not resolve on Render — verified. Port 6543 is the
+transaction pooler, which does not support prepared statements; `settings.py`
+detects port 6543 and disables them itself.
 
 ### Cloudinary (image storage)
 
@@ -109,7 +109,7 @@ dekh kar unhe khud disable kar deta hai.
 | `CLOUDINARY_API_KEY` | `<cloudinary-api-key>` |
 | `CLOUDINARY_API_SECRET` | `<cloudinary-api-secret>` |
 
-### Superuser (build ke waqt automatically banta hai)
+### Superuser (created automatically at build time)
 
 | Key | Value |
 |---|---|
@@ -127,121 +127,101 @@ dekh kar unhe khud disable kar deta hai.
 | `DEFAULT_FROM_EMAIL` | `srijagannathmobile2027@gmail.com` | Verified sender in Brevo |
 | `EMAIL_PORT` | `2525` | SMTP fallback only |
 
-> **Sabse pehle: `BREVO_API_KEY` set karein.**
+> **First and foremost: set `BREVO_API_KEY`.**
 >
-> SMTP se OTP bhejne me **do alag deewarein** hain, aur dono Render pe hain:
+> There are **two separate walls** in the way of sending OTPs via SMTP, and both are on Render:
 >
-> 1. Render ke **free** web services 26 Sept 2025 se outbound SMTP ports
->    **25, 465 aur 587 block** karte hain. Firewall packet reject nahi karta,
->    **drop** karta hai — Django `connect()` me timeout tak baitha rehta hai.
-> 2. Brevo khud unknown IP ko reject karta hai:
->    `525 5.7.1 Unauthorized IP address`. Brevo account me sender IP
->    allowlist karna padta hai, aur Render ke egress IP badalte rehte hain —
->    isliye allowlist karna bandh-gali ka kaam hai.
+> 1. Render's **free** web services have blocked outbound SMTP ports **25, 465, and 587** since 26 Sept 2025. The firewall does not reject packets, it **drops** them — Django sits in `connect()` until timeout.
+> 2. Brevo itself rejects unknown IPs: `525 5.7.1 Unauthorized IP address`. You have to allowlist the sender IP in the Brevo account, and Render's egress IPs keep changing — so allowlisting is a cat-and-mouse game.
 >
-> **HTTPS API (port 443) pe in dono me se koi problem nahi hai** — na SMTP
-> port, na IP allowlist. `django-anymail` already installed hai. Jaise hi
-> `BREVO_API_KEY` set hoga, `settings.py` khud HTTPS API pe switch ho jaayega
-> aur SMTP ko chhuega bhi nahi. Key na ho to wo 2525 SMTP pe fallback karta hai.
+> **HTTPS API (port 443) has neither of these problems** — no SMTP port issue, no IP allowlist. `django-anymail` is already installed. As soon as `BREVO_API_KEY` is set, `settings.py` switches to the HTTPS API on its own and will not touch SMTP at all. If the key is not present, it falls back to SMTP on 2525.
 >
-> Key banane ka tarika: Brevo dashboard > **SMTP & API** > **API Keys** >
-> **Generate a new API key** (v3). Wo `xkeysib-` se shuru hoti hai. Ye SMTP
-> key (`bsk6...`) se **alag** cheez hai — SMTP key API pe 401 "Key not found"
-> deti hai, aur API key SMTP pe 525 deti hai. Dono mix na karein.
+> How to create the key: Brevo dashboard > **SMTP & API** > **API Keys** > **Generate a new API key** (v3). It starts with `xkeysib-`. This is **different** from the SMTP key (`bsk6...`) — the SMTP key gives 401 "Key not found" on the API, and the API key gives 525 on SMTP. Do not mix the two.
 >
-> Verify karne ke liye Render shell me:
+> To verify, in the Render shell:
 >
 > ```
 > python manage.py email_diagnose
 > ```
 >
-> Ye backend, config aur transport batata hai. Agar SMTP pe hain to TCP
-> reachability (2525/587/465) aur SMTP auth bhi check karta hai, bina mail
-> bheje — aur `Unauthorized IP` milne pe seedha batata hai ki API key pe
-> shift karna hai. Asli delivery test:
+> This reports the backend, config, and transport. If you are on SMTP, it also checks TCP reachability (2525/587/465) and SMTP auth without sending mail — and if it sees `Unauthorized IP`, it tells you directly to switch to the API key. Real delivery test:
 >
 > ```
-> python manage.py email_diagnose --send aap@email.com
+> python manage.py email_diagnose --send you@email.com
 > ```
 >
-> Paid instance pe SMTP port 587 wapas chalu ho jaayega (port 25 paid pe bhi
-> blocked rehta hai) — par API key wala raasta phir bhi behtar hai, kyunki
-> IP allowlist ka jhanjhat khatam.
+> On a paid instance, SMTP port 587 becomes available again (port 25 remains blocked even on paid) — but the API key route is still better, because the IP allowlist headache is gone.
 
-### Rotation notice — ye secrets pehle commit ho chuke hain
+### Rotation notice — these secrets have already been committed before
 
-Is file me pehle asli values likhi thi, aur wo `eb94301` aur `6e16f0c` commits
-me chali gayi thi. Ab is file me sirf placeholders hain, par **git history me
-purani values abhi bhi hain**. Repo private hai to risk kam hai, public hai to
-turant rotate karein.
+This file previously had real values in it, and they went out in commits
+`eb94301` and `6e16f0c`. The file now has only placeholders, but **the old
+values are still in the git history**. If the repo is private the risk is
+low; if it is public, rotate immediately.
 
-Rotate karne ki list, priority order me:
+List to rotate, in priority order:
 
-| Kya | Kahan se | Kyun |
+| What | From where | Why |
 |---|---|---|
-| Supabase DB password | Supabase → Settings → Database → Reset password | Sabse critical — poora data |
-| `DJANGO_SECRET_KEY` | Naya generate karein (upar command) | Isse session/CSRF tokens bante hain |
-| Cloudinary API secret | Cloudinary → Settings → Security | Media delete/overwrite ho sakta hai |
-| Superuser password | Render shell: `python manage.py changepassword Admin` | Purana password kamzor hai aur history me hai |
-| Brevo SMTP key | Brevo → SMTP & API → delete + regenerate | Ab API key use ho rahi hai, iski zarurat nahi |
+| Supabase DB password | Supabase → Settings → Database → Reset password | Most critical — all the data |
+| `DJANGO_SECRET_KEY` | Generate a new one (command above) | Session/CSRF tokens are derived from it |
+| Cloudinary API secret | Cloudinary → Settings → Security | Media could be deleted/overwritten |
+| Superuser password | Render shell: `python manage.py changepassword Admin` | The old password is weak and is in history |
+| Brevo SMTP key | Brevo → SMTP & API → delete + regenerate | You are using the API key now, this is not needed |
 
-Har rotate ke baad Render dashboard me nayi value update karein aur service
-redeploy karein. History se secrets nikalne ke liye `git filter-repo` chahiye
-hota hai — wo alag kaam hai, aur rotate karna usse zyada zaroori hai.
+After each rotation, update the new value in the Render dashboard and
+redeploy the service. Extracting secrets from history requires
+`git filter-repo` — that is a separate job, and rotating is more important than that.
 
 ---
 
-## 3. Start Command (aapne sahi rakha hai)
+## 3. Start Command (you have set this correctly)
 
 ```
 gunicorn mobile_shop.wsgi:application --threads 4 --timeout 120 --max-requests 500 --max-requests-jitter 100
 ```
 
-`--max-requests 500` har worker ko 500 requests ke baad recycle karta hai —
-free tier pe memory leak se OOM hone se bachata hai.
+`--max-requests 500` recycles each worker after 500 requests — it protects
+against OOM from memory leaks on the free tier.
 
 Health Check Path: `/health/`
 
 ---
 
-## 4. Website band na ho (free tier)
+## 4. Keeping the website from going down (free tier)
 
-Do alag cheezein soti hain, aur **dono app ke andar se fix nahi hoti** —
-soya hua process khud ko jaga nahi sakta.
+Two different things sleep, and **neither can be fixed from inside the app** —
+a sleeping process cannot wake itself up.
 
-| Kya | Kab sota hai | Kaise jagta hai |
+| What | When it sleeps | How it wakes |
 |---|---|---|
-| Render free web service | 15 min bina traffic | koi bhi HTTP request |
-| Supabase free project | ~7 din bina activity | koi bhi DB query |
+| Render free web service | 15 min without traffic | any HTTP request |
+| Supabase free project | ~7 days without activity | any DB query |
 
-`/health/` public hai aur asli `SELECT 1` chalata hai, to **ek request dono ko jaga deti hai**.
+`/health/` is public and runs a real `SELECT 1`, so **one request wakes both**.
 
-> **`/health/` pehle cursor bana ke chhod deta tha** (`connections['default'].cursor()`),
-> jo `CONN_MAX_AGE=600` ke saath pooled connection reuse karta hai — koi query
-> Postgres tak jaati hi nahi thi. Supabase **queries** count karta hai, open
-> socket nahi. Isliye health check hara dikhta tha par database phir bhi pause
-> ho jaata tha. Ab `SELECT 1` chalta hai, jo asli round trip force karta hai.
+> **`/health/` used to just create a cursor and let it go** (`connections['default'].cursor()`), which with `CONN_MAX_AGE=600` reuses a pooled connection — no query ever reached Postgres. Supabase counts **queries**, not open sockets. So the health check showed green but the database still went to pause. Now it runs `SELECT 1`, which forces a real round trip.
 
-### GitHub Actions (recommended — repo me hi hai)
+### GitHub Actions (recommended — already in the repo)
 
-`.github/workflows/keep-alive.yml` har 10 minute me `/health/` ping karta hai.
-Koi third-party account nahi, koi signup nahi — Actions tab me history dikhti hai.
+`.github/workflows/keep-alive.yml` pings `/health/` every 10 minutes.
+No third-party account, no signup — history shows up in the Actions tab.
 
-Chalane ke liye:
+To run it:
 
-1. Repo ko GitHub pe push karein (workflow file ke saath).
-2. **Settings → Secrets and variables → Actions → Variables** me
-   `APP_BASE_URL` add karein (ya workflow file me fallback URL edit kar dein).
-3. **Actions** tab → *keep-alive* → **Run workflow** se ek baar manually test karein.
+1. Push the repo to GitHub (along with the workflow file).
+2. Under **Settings → Secrets and variables → Actions → Variables**, add
+   `APP_BASE_URL` (or edit the fallback URL in the workflow file).
+3. In the **Actions** tab → *keep-alive* → **Run workflow** to test it manually once.
 
-> **Private repo ho to dhyan dein:** 10-minute cron = ~4,320 runs/month, jo
-> 2,000 free Actions minutes ko cross kar jaata hai. Us case me cron ko
-> `*/14 * * * *` kar dein (Render ka sleep window 15 min hai, to 14 safe hai),
-> ya repo public kar dein.
+> **If the repo is private, note:** 10-minute cron = ~4,320 runs/month, which
+> exceeds the 2,000 free Actions minutes. In that case set the cron to
+> `*/14 * * * *` (Render's sleep window is 15 min, so 14 is safe),
+> or make the repo public.
 
 ### cron-job.org (backup, free)
 
-1. https://cron-job.org pe signup (free, card nahi)
+1. Sign up at https://cron-job.org (free, no card)
 2. **Create cronjob**:
    - Title: `Mobile Shop keep-alive`
    - URL: `https://srijagannathelectronics.onrender.com/health/`
@@ -249,90 +229,89 @@ Chalane ke liye:
    - *Save responses in job history* on
 3. Save.
 
-### UptimeRobot (free, downtime alert bhi deta hai)
+### UptimeRobot (free, also gives downtime alerts)
 
 1. https://uptimerobot.com → **Add New Monitor**
 2. Type `HTTP(s)`, URL `https://srijagannathelectronics.onrender.com/health/`
 3. Interval **5 minutes**, email alerts on.
 
-GitHub Actions already laga hua hai to ye do optional redundancy hain. Ek hi kaafi hai.
+If GitHub Actions is already set up, these two are optional redundancy. One is enough.
 
 ### Free tier limits
 
-- **750 instance-hours/month** — 24/7 chalane pe ~744 lagte hain. Dusra
-  always-on service usi account pe na lagayein.
-- **Sleep ke baad pehli request 30–60 s** leti hai. Pinger isse rok deta hai.
-- **100 GB/month bandwidth** — is app ke liye kaafi.
+- **750 instance-hours/month** — running 24/7 uses ~744. Do not put a second
+  always-on service on the same account.
+- **First request after sleep takes 30–60 s.** The pinger prevents that.
+- **100 GB/month bandwidth** — plenty for this app.
 
 ---
 
 ## 5. Image storage budget (Cloudinary 500 MB free)
 
-Har upload Cloudinary tak pahunchne se **pehle** compress hota hai:
+Every upload is compressed **before** reaching Cloudinary:
 
 | Stage | Typical size |
 |---|---|
 | Phone photo (4000×3000 JPEG) | 3–4 MB |
-| Downscale 900 px + WebP ke baad | **5–120 KB** |
-| Browser tak delivery (`f_auto,q_auto,w_800`) | 20–60 KB |
+| After downscale 900 px + WebP | **5–120 KB** |
+| Delivery to browser (`f_auto,q_auto,w_800`) | 20–60 KB |
 
-Yani 500 MB me **4,000–8,000 product photos**, ~150 raw photos ke bajaye.
+So 500 MB holds **4,000–8,000 product photos**, instead of ~150 raw photos.
 
-Do cheezein quota bachati hain:
+Two things save quota:
 
-- **Metadata strip** (EXIF/GPS/ICC) — per photo 20–100 KB bachta hai.
-- **Unique filenames** (content hash + uuid). Cloudinary `OVERWRITE=True` pe
-  hai, to `IMG_1234.jpg` naam ki do uploads ek dusre ko mita deti; unique naam
-  isse bachata hai.
+- **Metadata strip** (EXIF/GPS/ICC) — saves 20–100 KB per photo.
+- **Unique filenames** (content hash + uuid). Cloudinary has `OVERWRITE=True`
+  on, so two uploads named `IMG_1234.jpg` overwrite each other; unique names prevent that.
 
 ---
 
-## 6. Deploy ke baad smoke test
+## 6. Post-deploy smoke test
 
 1. `https://srijagannathelectronics.onrender.com/health/` → expect
    `{"status": "ok", "database": "connected", "server": "active"}`
-2. `/login/` pe `Admin` / `<your-superuser-password>` se login
-3. **Products → New Product**, form bharein, photo attach karein, save
-4. Product list me thumbnail dikhna chahiye
-5. `/shop/` pe image render honi chahiye
-6. Cloudinary console me asset `.webp` ho, `products/` ke neeche, ~150 KB se kam
-7. Wahi product dobara edit karke **nayi image** daalein — 500 error nahi aana chahiye
-8. **Staff sidebar** me naye entries dikhne chahiye: Content → Landing Page
-   (Services / Testimonials / FAQs), aur System → Chart of Accounts, IC
+2. Log in at `/login/` with `Admin` / `<your-superuser-password>`
+3. **Products → New Product**, fill the form, attach a photo, save
+4. The thumbnail should appear in the product list
+5. The image should render at `/shop/`
+6. In the Cloudinary console, the asset should be `.webp`, under `products/`, under ~150 KB
+7. Edit the same product and add a **new image** — there should be no 500 error
+8. New entries should appear in the **staff sidebar**: Content → Landing Page
+   (Services / Testimonials / FAQs), and System → Chart of Accounts, IC
    Catalogue, Notification Prefs, Audit Log
-9. **Chart of Accounts** kholen — group add karein, account add karein,
-   delete karein. Sab bina page reload ke hona chahiye (HTMX)
-10. **OTP test**: logout karke `/register/` se ek naya email register karein —
-    OTP mail aana chahiye. Na aaye to Render shell me
-    `python manage.py email_diagnose` chalayein.
-11. **Forgot password test**: `/password-reset-otp/` pe wahi email dalein —
-    OTP aana chahiye, phir naya password set karke login karein.
-    Dono OTP ek hi raaste se jaate hain, to ek chala to dusra bhi chalega.
+9. Open **Chart of Accounts** — add a group, add an account,
+   delete them. All without a page reload (HTMX)
+10. **OTP test**: log out and register a new email at `/register/` —
+    an OTP mail should arrive. If it does not, in the Render shell run
+    `python manage.py email_diagnose`.
+11. **Forgot password test**: at `/password-reset-otp/`, enter the same email —
+    an OTP should arrive, then set a new password and log in.
+    Both OTPs go through the same path, so if one works, the other will too.
 
 ---
 
-## 7. Staff dashboard — ab admin panel ki zarurat nahi
+## 7. Staff dashboard — no need for the admin panel anymore
 
-Pehle ye cheezein sirf `/admin/` me thi. Ab inka apna staff screen hai,
-usi HTMX pattern pe jaisa baaki dashboard hai (list swap, modal form,
-toast, bina reload).
+These things used to be available only in `/admin/`. They now have their own
+staff screens, on the same HTMX pattern as the rest of the dashboard
+(list swap, modal form, toast, no reload).
 
-| Screen | URL | Kya kar sakte hain |
+| Screen | URL | What you can do |
 |---|---|---|
-| Chart of Accounts | `/accounts/chart/` | Account groups + accounts add/edit/delete, search + filter |
-| IC Catalogue | `/ics/` | Part number, package, bench note add/edit/delete, datasheet link |
-| Audit Log | `/audit-log/` | Read-only trail, action/user/text filter, pagination |
+| Chart of Accounts | `/accounts/chart/` | Add/edit/delete account groups + accounts, search + filter |
+| IC Catalogue | `/ics/` | Add/edit/delete part number, package, bench note, datasheet link |
+| Audit Log | `/audit-log/` | Read-only trail, filter by action/user/text, pagination |
 | Notification Prefs | `/notification-preferences/` | Per-user email toggle + category checkboxes |
-| Landing: Services | `/landing/manage/services/` | Pehle se tha, ab sidebar me entry hai |
-| Landing: Testimonials | `/landing/manage/testimonials/` | Pehle se tha, ab sidebar me entry hai |
-| Landing: FAQs | `/landing/manage/faqs/` | Pehle se tha, ab sidebar me entry hai |
+| Landing: Services | `/landing/manage/services/` | Was already there, now has a sidebar entry |
+| Landing: Testimonials | `/landing/manage/testimonials/` | Was already there, now has a sidebar entry |
+| Landing: FAQs | `/landing/manage/faqs/` | Was already there, now has a sidebar entry |
 
-Safety guards jo deliberately daale gaye hain:
+Safety guards that were deliberately added:
 
-- **System accounts delete nahi hote** — ledger sync inhe use karta hai.
-  Delete button hi nahi dikhta, aur server side bhi refuse karta hai.
-- **Group delete block** ho jaata hai agar usme accounts hain (`on_delete=PROTECT`),
-  aur toast me batata hai kitne hain.
-- **IC duplicate reject** — `norm_part` pe check, to `UC3842N` aur `uc 3842 n`
-  ek hi maane jaate hain.
-- **Account delete** ledger entries hone pe block hota hai, toast ke saath.
+- **System accounts cannot be deleted** — ledger sync uses them.
+  The delete button is not even shown, and the server refuses it too.
+- **Group delete is blocked** if it contains accounts (`on_delete=PROTECT`),
+  and the toast tells you how many there are.
+- **IC duplicates are rejected** — checked on `norm_part`, so `UC3842N` and `uc 3842 n`
+  are treated as the same.
+- **Account delete is blocked** if there are ledger entries, with a toast.

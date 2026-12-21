@@ -6,7 +6,6 @@ from django.db.models import Sum, Count
 from django.contrib import messages
 from django.utils import timezone
 from decimal import Decimal
-from django.utils.html import format_html
 from django.contrib.auth.models import User
 from django.contrib.auth.admin import UserAdmin
 from .models import (
@@ -708,15 +707,13 @@ class RepairJobAdmin(admin.ModelAdmin):
                 obj.estimate_status == 'approved' and not obj.estimate_approved_at:
             obj.estimate_approved_at = timezone.now()
 
-        if old_status and new_status and old_status != new_status \
-                and not obj.invoice_id:
-            # Restore status to the old value — otherwise the model guard would raise
+        if old_status and new_status and old_status != new_status and not obj.invoice_id:
             obj.status = old_status
             super().save_model(request, obj, form, change)
             try:
                 obj.change_status(
                     new_status, by=request.user,
-                    remarks='Admin panel se status change',
+                    remarks='Status changed from admin panel',
                 )
             except _VE as exc:
                 self.message_user(
@@ -724,10 +721,11 @@ class RepairJobAdmin(admin.ModelAdmin):
                     exc.messages[0] if getattr(exc, 'messages', None) else str(exc),
                     level=messages.ERROR,
                 )
+            finally:                       
+                obj.calculate_final_amount()
         else:
             super().save_model(request, obj, form, change)
-
-        obj.calculate_final_amount()
+            obj.calculate_final_amount()
 
     # ── Bulk actions (via the state machine) ──────────────────
     @admin.action(description="▶ Advance to next status (valid transitions only)")
@@ -744,8 +742,7 @@ class RepairJobAdmin(admin.ModelAdmin):
                     f'{exc.messages[0] if getattr(exc, "messages", None) else exc}'
                 )
         if updated:
-            self.message_user(request, f'{updated} job(s) advance hue.',
-                              level=messages.SUCCESS)
+            self.message_user(request, f'{updated} job(s) advanced.', level=messages.SUCCESS)
         for line in failed[:10]:
             self.message_user(request, line, level=messages.ERROR)
 
@@ -805,6 +802,10 @@ class PaymentAdmin(admin.ModelAdmin):
         'date', 'direction', 'contact', 'amount', 'method',
         'bank_account', 'is_advance', 'reference', 'linked_invoices'
     ]
+    list_select_related = ('contact', 'bank_account')
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.prefetch_related('allocations__invoice')
     list_filter = ['direction', 'method', 'is_advance', 'date', 'bank_account']
     search_fields = ['contact__name', 'reference', 'upi_ref', 'description']
     readonly_fields = ['created_at']
@@ -1151,14 +1152,19 @@ class ContactMessageAdmin(admin.ModelAdmin):
 # ============================================================
 @admin.register(EmailOTP)
 class EmailOTPAdmin(admin.ModelAdmin):
-    list_display = ['email', 'otp', 'purpose', 'is_used', 'expires_at', 'created_at']
+    list_display = ['email', 'purpose', 'is_used', 'expires_at', 'created_at']  
     list_filter = ['purpose', 'is_used', 'created_at']
-    search_fields = ['email', 'otp']
-    readonly_fields = ['created_at', 'expires_at']
+    search_fields = ['email']
+    readonly_fields = ['created_at', 'expires_at', 'otp']
     ordering = ['-created_at']
     fieldsets = (
         (None, {
-            'fields': ('email', 'otp', 'purpose', 'user')
+            'fields': ('email', 'purpose', 'user')
+        }),
+        ('OTP', {
+            'fields': ('otp',),
+            'description': 'OTP is auto-generated and cannot be modified. '
+                          'View it only when verifying a customer issue.'
         }),
         ('Status', {
             'fields': ('is_used', 'expires_at', 'created_at')
@@ -1203,13 +1209,12 @@ class CustomUserAdmin(UserAdmin):
     inlines = [ContactInline]
     
     def get_phone(self, obj):
-        """Return phone number from related Contact, if exists."""
         try:
-            return obj.customer_contact.phone
+            return obj.customer_contact.phone or '-'
         except Contact.DoesNotExist:
             return '-'
     get_phone.short_description = 'Phone'
-    get_phone.admin_order_field = 'customer_contact__phone'  # Allow ordering (if needed)
+    get_phone.admin_order_field = 'customer_contact__phone'  
     
 @admin.register(AuditLog)
 class AuditLogAdmin(admin.ModelAdmin):

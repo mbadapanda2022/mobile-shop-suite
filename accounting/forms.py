@@ -815,13 +815,15 @@ class ContactMessageForm(forms.ModelForm):
         phone = (self.cleaned_data.get('phone') or '').strip()
         if not phone:
             return ''
-
-        phone_clean = ''.join(filter(str.isdigit, phone))
-        if len(phone_clean) < 10 or len(phone_clean) > 15:
-            raise ValidationError("Enter a valid phone number (10-15 digits).")
-        if len(phone_clean) == 10:
-            return phone_clean
-        return phone_clean[-10:]
+        digits = ''.join(filter(str.isdigit, phone))
+        # Indian number prefixes
+        if len(digits) == 11 and digits.startswith('0'):
+            digits = digits[1:]
+        if len(digits) == 12 and digits.startswith('91'):
+            digits = digits[2:]
+        if len(digits) != 10:
+            raise ValidationError("Enter a valid 10-digit mobile number.")
+        return digits
 
     def clean_subject(self):
         subject = (self.cleaned_data.get('subject') or '').strip()
@@ -1263,10 +1265,6 @@ class ContactForm(forms.ModelForm, HTMXValidationMixin):
             include_id_field='contact_id',
         )
 
-    def clean_opening_balance(self):
-        # Model default is 0; an emptied input shouldn't block saving.
-        value = self.cleaned_data.get('opening_balance')
-        return value if value is not None else Decimal('0')
 
     def clean_phone(self):
         phone = (self.cleaned_data.get('phone') or '').strip()
@@ -1344,9 +1342,12 @@ class ProductForm(forms.ModelForm):
         model = Product
         fields = [
             'name', 'hsn_code', 'category', 'unit',
-            'purchase_price', 'selling_price', 'current_stock',
-            'low_stock_threshold', 'tax_rate', 'is_service', 'is_active',
-            'image', 'description',
+            'is_service',  
+            'purchase_price', 'selling_price',
+            'current_stock',
+            'low_stock_threshold',
+            'tax_rate',
+            'is_active', 'image', 'description',
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
@@ -1663,13 +1664,18 @@ class RepairJobForm(forms.ModelForm, HTMXValidationMixin):
         required=False, initial='shop',
         widget=forms.Select(attrs={'class': 'form-select'}))
 
+    status_remarks = forms.CharField(
+        required=False, max_length=300,
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        label='Status Change Remarks (optional)',
+    )
     class Meta:
         model = RepairJob
         fields = [
             'customer', 'device_model', 'serial_number',
             'issue_description', 'diagnosis_report', 'action_taken',
             'accessories', 'device_condition',
-            'status', 'service_mode',
+            'status', 'status_remarks', 'service_mode',
             'service_location', 'site_contact_name',
             'site_contact_phone', 'site_contact_designation',
             'received_at', 'ready_at', 'delivery_date',
@@ -1855,44 +1861,28 @@ class RepairJobForm(forms.ModelForm, HTMXValidationMixin):
         return cleaned_data
 
     def save(self, commit=True):
-        """
-        Your original form-save — PLUS: status change now goes through the
-        state machine (transition guards + timeline dates + immutable
-        history + customer notification + stock reversal on cancel).
-
-        Why needed: a status dropdown is the most natural UX for staff,
-        but saving directly bypassed all guards. Now the dropdown also
-        goes through `change_status()`.
-
-        Steps:
-          1. Save the other fields (without status)
-          2. Restore status to its old value (so the guard isn't broken)
-          3. Apply the transition via `change_status()` (guards + history + notify)
-        """
         instance = super().save(commit=False)
-
         new_status = self.cleaned_data.get('status')
         status_changed = bool(
             self.instance.pk and new_status
             and new_status != self._status_before_save
         )
-
         if commit:
-            if status_changed:
-                # 1+2. Save non-status fields (status stays at old value)
-                instance.status = self._status_before_save
-                instance.save()
-                # 3. Now apply the transition via the state machine
-                instance.change_status(
-                    new_status,
-                    by=self._actor,
-                    remarks=(self.cleaned_data.get('status_remarks')
-                             or 'Status changed via repair form'),
-                )
-            else:
-                instance.save()
-
+            with transaction.atomic():     
+                if status_changed:
+                    instance.status = self._status_before_save
+                    instance.save()
+                    instance.change_status(
+                        new_status,
+                        by=self._actor,
+                        remarks=(self.cleaned_data.get('status_remarks')
+                                or 'Status changed via repair form'),
+                    )
+                else:
+                    instance.save()
         return instance
+
+
 
     def __init__(self, *args, **kwargs):
         """
@@ -1901,8 +1891,9 @@ class RepairJobForm(forms.ModelForm, HTMXValidationMixin):
         """
         self._actor = kwargs.pop('actor', None)
         super().__init__(*args, **kwargs)
-
-        field_names = [f for f in self.fields.keys() if f != 'status']
+        
+        
+        field_names = [f for f in self.fields.keys() if f not in ('status', 'status_remarks')]
         self.add_htmx_validation(
             validate_url=reverse('accounting:validate_repair_field'),
             field_names=field_names,
@@ -2265,7 +2256,6 @@ class VendorRepairJobForm(forms.ModelForm):
         }
         help_texts = {
             'status': 'Returned devices must be status "Returned" or "Completed".',
-            'parts_verified': 'Verification is done from the job detail page.',
         }
 
     def __init__(self, *args, **kwargs):

@@ -6,12 +6,7 @@
 {% extends 'base_public.html' %}
 {% load math_filters %}
 
-
 {% load static %}
-
-
-
-
 
 {% block title %}{{ meta.title|default:company.name }}{% endblock %}
 
@@ -19,10 +14,6 @@
 <link rel="stylesheet" href="{% static 'css/storefront.css' %}">
 <link rel="stylesheet" href="{% static 'css/landing-vivid.css' %}">
 {% endblock %}
-
-
-
-
 
 {% block content %}
 
@@ -51,7 +42,7 @@
                     <span class="dot-live" aria-hidden="true"></span>
 
 
-                    Trusted repair experts in {{ company.city|default:company.state }}
+                    Keonjhar’s Trusted Hub for Mobile Repair, Gadgets & Electricals {{ company.city|default:company.state }}
 
 
                 </span>

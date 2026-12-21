@@ -19,6 +19,7 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.core.cache import cache
 from django.utils import timezone
 
 from .templatetags.math_filters import rupee
@@ -126,6 +127,7 @@ class SoftDeleteQuerySet(models.QuerySet):
         from django.utils import timezone as _tz
 
         if self.model.__name__ in (
+            'StockMovement', 'Contact',
             'RepairJob', 'RepairPart', 'RepairService',
             'Invoice', 'InvoiceItem', 'Purchase', 'PurchaseItem',
             'CreditNote', 'CreditNoteItem', 'Payment',
@@ -179,12 +181,18 @@ class SoftDeleteModel(models.Model):
         abstract = True
     
     def soft_delete(self, user=None):
-        """Soft delete this record."""
+        """Soft delete this record.
+
+        Uses super().save() to bypass subclass save() hooks — the calling
+        delete() method handles any stock/ledger/totals cleanup itself.
+        Without this, deleting an InvoiceItem triggered InvoiceItem.save()
+        again → wasted recalc of invoice totals + ledger.
+        """
         self.is_deleted = True
         self.deleted_at = timezone.now()
         if user:
             self.deleted_by = user
-        self.save(update_fields=['is_deleted', 'deleted_at', 'deleted_by'])
+        super().save(update_fields=['is_deleted', 'deleted_at', 'deleted_by'])
     
     def restore(self):
         """Restore a soft-deleted record."""
@@ -290,12 +298,23 @@ class Account(models.Model):
         return f"{self.code} - {self.name} ({self.get_account_type_display()})"
     
     def save(self, *args, **kwargs):
+        old_code = None
         if self.is_system and self.pk:
-            # Don't allow changing system account names/codes
             old = Account.objects.get(pk=self.pk)
+            old_code = old.code
             if old.is_system and (old.code != self.code or old.name != self.name):
                 raise ValidationError("System accounts cannot be renamed.")
         super().save(*args, **kwargs)
+        # Invalidate the cached account entry
+        cache.delete(f'get_account:{self.code}')
+        if old_code and old_code != self.code:
+            cache.delete(f'get_account:{old_code}')
+            
+    def delete(self, *args, **kwargs):
+        code = self.code
+        result = super().delete(*args, **kwargs)
+        cache.delete(f'get_account:{code}')
+        return result
 
 
 # Constants for Account Group mapping
@@ -309,8 +328,18 @@ GROUP_NAMES = {
 
 # Helper function to get or create accounts (used in ledger sync)
 def get_account(code, name, account_type, group_code):
-    """Get or create an Account by code, creating AccountGroup if needed."""
-    group_name = GROUP_NAMES.get(group_code, name)  
+    """Get or create an Account by code, creating AccountGroup if needed.
+
+    Cached per code for 5 minutes — this function is called 4-6 times
+    per ledger rebuild, so caching cuts DB queries noticeably.
+    Cache is invalidated in Account.save() / Account.delete().
+    """
+    cache_key = f'get_account:{code}'
+    account = cache.get(cache_key)
+    if account is not None:
+        return account
+
+    group_name = GROUP_NAMES.get(group_code, name)
     group, _ = AccountGroup.objects.get_or_create(
         code=group_code,
         defaults={'name': group_name}
@@ -324,6 +353,7 @@ def get_account(code, name, account_type, group_code):
             'is_system': True,
         }
     )
+    cache.set(cache_key, account, 300)  # 5 minutes
     return account
 
 
@@ -449,9 +479,13 @@ class CompanyProfile(SoftDeleteModel):
     @classmethod
     def get_instance(cls):
         obj = cls.objects.first()
-        if not obj:
-            obj = cls.objects.create(name="My Company")
-        return obj
+        if obj:
+            return obj
+        try:
+            return cls.objects.create(name="My Company")
+        except ValidationError:
+            # Another request created it at the same time — fetch it.
+            return cls.objects.first()
 
     def __str__(self):
         return self.name
@@ -706,6 +740,10 @@ class LedgerLine(SoftDeleteModel):
             models.CheckConstraint(
                 condition=Q(credit__gte=0),
                 name='ledgerline_credit_positive',
+            ),
+            models.CheckConstraint(
+                condition=~(Q(debit=0) & Q(credit=0)),
+                name='ledgerline_not_both_zero',
             ),
         ]
 
@@ -1072,6 +1110,7 @@ class Product(SoftDeleteModel):
 
 
 class StockMovement(SoftDeleteModel):
+    
     MOVEMENT_TYPE = (
         ('purchase_in', 'Purchase In'), ('sale_out', 'Sale Out'),
         ('repair_out', 'Repair Usage Out'), ('return_in', 'Return In'),
@@ -1520,21 +1559,25 @@ class Invoice(SoftDeleteModel):
             next_num = InvoiceCounter.get_next_number(prefix)
             self.invoice_number = f"{prefix}-{next_num:04d}"
 
-        is_new = self.pk is None
         super().save(*args, **kwargs)
 
-        # No items.exists() guard: sync_invoice_ledger() clears the entry of an
-        # emptied invoice, and a batched edit deletes every line before this
-        # save — skipping it here would leave the old amounts in the ledger.
-        if self.pk and not invoice_sync_deferred(self.pk):
+        # Skip recalculation for partial updates that don't affect totals/ledger
+        # (mirrors Purchase.save() — avoids wasted work on save(update_fields=[...])).
+        update_fields = kwargs.get('update_fields')
+        SYNC_TRIGGERS = {
+            'subtotal', 'tax_amount', 'grand_total',
+            'discount_amount', 'date', 'customer_id', 'gst_type',
+        }
+        if update_fields is None:
+            should_sync = True
+        else:
+            should_sync = bool(SYNC_TRIGGERS & set(update_fields))
+
+        if should_sync and self.pk and not invoice_sync_deferred(self.pk):
             self.calculate_totals()
             self.recompute_payment_state()
             super().save(update_fields=['subtotal', 'tax_amount', 'grand_total', 'balance_due', 'payment_status'])
 
-            # Ledger sync — deferred during repair resync, because
-            # at that time resync itself syncs the ledger in a separate transaction.
-            # (This way a ledger failure does not roll back the invoice's
-            #  lines/totals.)
             try:
                 from .repair_workflow import ledger_sync_deferred
                 _defer_ledger = ledger_sync_deferred()
@@ -1547,12 +1590,13 @@ class Invoice(SoftDeleteModel):
             if self.customer:
                 self.customer.recalc_balance()
                 self.customer.recalc_advance_balance()
+    
 
     def restore(self):
         """Invoice restore = mirror of the soft-delete cleanup (audit bug: restored
         invoice came back empty). Restore items first (each item re-deducts
-        its stock), then the header flag — Invoice.save runs totals + ledger +
-        contact recalc on its own because the items now exist."""
+        its stock), then the header flag — explicit save rebuilds totals + ledger +
+        contact recalc (mirrors Purchase.restore())."""
         if self.is_deleted:
             with transaction.atomic():
                 with defer_invoice_sync(self):
@@ -1561,6 +1605,10 @@ class Invoice(SoftDeleteModel):
                     ).order_by('pk'):
                         item.restore()
                 super().restore()
+                # Explicit full save so totals + ledger rebuild after restore
+                # (without this, save(update_fields=['is_deleted', ...]) skips sync)
+                self.calculate_totals()
+                self.save(update_fields=['subtotal', 'tax_amount', 'grand_total'])
 
     def calculate_totals(self):
         if not self.pk:
@@ -1571,7 +1619,7 @@ class Invoice(SoftDeleteModel):
         # Decimal start it returns int 0, and .quantize() below would
         # crash with AttributeError when the last item is removed.
         self.subtotal = sum(
-            (item.quantity * item.unit_price for item in items),
+            (item.base_amount for item in items),
             Decimal('0'),
         )
         self.tax_amount = sum(
@@ -1735,6 +1783,13 @@ class InvoiceItem(SoftDeleteModel):
     class Meta:
         ordering = ['id']  # entry order; Postgres has no implicit row order
         indexes = [models.Index(fields=['invoice', 'product'])]
+        
+    @property
+    def base_amount(self):
+        """Line value before tax, rounded per line.
+        Mirrors PurchaseItem.base_amount so subtotal == sum of line totals."""
+        return (self.quantity * self.unit_price).quantize(
+            TAX_PRECISION, rounding=ROUND_HALF_UP)
 
     @transaction.atomic
     def save(self, *args, **kwargs):
@@ -1743,17 +1798,14 @@ class InvoiceItem(SoftDeleteModel):
         if self.unit_price is None:
             self.unit_price = self.product.selling_price
 
+        line_amount = self.base_amount  # rounded per line — matches PurchaseItem
         if self.invoice and self.invoice.gst_type == 'non_gst':
-            # Keep the real rate: zeroing it here permanently destroyed the
-            # line's tax rate, so switching the invoice back to GST billed 0%.
             self.tax_amount = Decimal('0')
         else:
             if self.tax_rate is None:
                 self.tax_rate = Decimal(str(self.product.tax_rate or 0))
-            line_amount = self.quantity * self.unit_price
             self.tax_amount = ((line_amount * Decimal(str(self.tax_rate or 0))) / 100).quantize(TAX_PRECISION)
 
-        line_amount = self.quantity * self.unit_price
         self.line_total = (line_amount + self.tax_amount).quantize(TAX_PRECISION)
 
         super().save(*args, **kwargs)
@@ -1902,6 +1954,14 @@ def defer_invoice_sync(invoice):
 
 def invoice_sync_deferred(invoice_id):
     return ledger_sync_deferred_for('accounting.invoice', invoice_id)
+
+
+def defer_credit_note_sync(credit_note):
+    return defer_ledger_sync(credit_note)
+
+
+def credit_note_sync_deferred(credit_note_id):
+    return ledger_sync_deferred_for('accounting.creditnote', credit_note_id)
 
 
 def sync_purchase_ledger(purchase):
@@ -2558,9 +2618,11 @@ class CreditNote(SoftDeleteModel):
                 super().save(update_fields=[
                     'subtotal', 'tax_amount', 'total_amount'
                 ])
-                sync_credit_note_ledger(self)
-                if self.customer:
-                    self.customer.recalc_balance()
+                # Ledger + customer recalc deferred if inside a batch edit
+                if not credit_note_sync_deferred(self.pk):
+                    sync_credit_note_ledger(self)
+                    if self.customer:
+                        self.customer.recalc_balance()
                 if self.invoice_id:
                     self.invoice.sync_credit_note_effect()
             except Exception as e:
@@ -2586,7 +2648,7 @@ class CreditNote(SoftDeleteModel):
         """Sum up items to compute header totals."""
         items = self.items.all()
         self.subtotal = sum(
-            (item.quantity_returned * item.unit_price for item in items),
+            (item.base_amount for item in items),
             Decimal('0'),
         ).quantize(TAX_PRECISION)
         self.tax_amount = sum(
@@ -2640,14 +2702,20 @@ class CreditNoteItem(SoftDeleteModel):
 
     class Meta:
         ordering = ['id']  # entry order; Postgres has no implicit row order
+        
+    @property
+    def base_amount(self):
+        """Line value before tax, rounded per line — mirrors InvoiceItem.base_amount."""
+        return (self.quantity_returned * self.unit_price).quantize(
+            TAX_PRECISION, rounding=ROUND_HALF_UP)
 
     @transaction.atomic
     def save(self, *args, **kwargs):
         # Auto-fill tax from product if empty
-        if not self.tax_rate and self.product:
+        if self.tax_rate is None and self.product:
             self.tax_rate = Decimal(str(self.product.tax_rate or 0))
 
-        line_amount = self.quantity_returned * self.unit_price
+        line_amount = self.base_amount  # rounded per line
         self.tax_amount = ((line_amount * Decimal(str(self.tax_rate or 0))) / 100).quantize(TAX_PRECISION)
         self.line_total = (line_amount + self.tax_amount).quantize(TAX_PRECISION)
 
@@ -2703,11 +2771,11 @@ class CreditNoteItem(SoftDeleteModel):
                 total_amount=cn.total_amount,
             )
 
-            # ── Re-sync the ledger (update() bypassed save()) ──
-            sync_credit_note_ledger(cn)
-
-            if cn.customer:
-                cn.customer.recalc_balance()
+            # Ledger + customer recalc deferred if inside a batch edit
+            if not credit_note_sync_deferred(cn.pk):
+                sync_credit_note_ledger(cn)
+                if cn.customer:
+                    cn.customer.recalc_balance()
             if cn.invoice_id:
                 cn.invoice.sync_credit_note_effect()
 
@@ -2763,7 +2831,7 @@ class RepairStatusLog(models.Model):
 
     @property
     def duration_from_previous(self):
-        """Pichle transition se is transition tak ka waqt."""
+        """Time elapsed between the previous transition and this one."""
         previous = (
             RepairStatusLog.objects
             .filter(repair_job_id=self.repair_job_id,
@@ -2780,8 +2848,6 @@ class RepairStatusLog(models.Model):
 
 
 class RepairJob(SoftDeleteModel):
-    # "Open" = still in the shop / under work — the dashboard Pending Repairs card
-    # and the repair_list open filter use exactly this set.
     OPEN_STATUSES = ['pending', 'received', 'diagnosis', 'repairing', 'ready']
     STATUS_CHOICES = (
         ('pending',    'Pending (Awaiting Receipt)'),
@@ -2897,7 +2963,7 @@ class RepairJob(SoftDeleteModel):
     # demand it as required), and a new job can't be created from admin at all.
     # The value is auto-filled in `save()` (received_at → submitted_at →
     # today's date).
-    date_in = models.DateField(null=True, blank=True, help_text="Auto: pehla entry date (received_at ya aaj).",)
+    date_in = models.DateField(null=True, blank=True, help_text="Auto: first entry date (received_at or today).")
     submitted_at = models.DateTimeField(null=True, blank=True, help_text="Auto: when customer submitted via online portal")
     received_at = models.DateField(null=True, blank=True, help_text="Staff: when device physically arrived at shop (or on-site work started)")
     received_remarks = models.TextField(blank=True, null=True, help_text="Staff: device condition at reception")
