@@ -1675,9 +1675,10 @@ main section.pb-5 { padding-bottom: 2.4rem !important; }
 }
 .service-slider-slide {
     flex: 0 0 100%;
-    min-width: 100%;
-    padding: 8px 4px; /* room for hover lift + shadow */
+    min-width: 0; /* was min-width:100% — that overrode the responsive basis and stacked every slide full-width */
+    padding: 8px 8px; /* room for hover lift + shadow + visible gap between cards */
     box-sizing: border-box;
+    display: flex; /* stretch card to full slide height */
 }
 @media (min-width: 768px) {
     .service-slider-slide { flex-basis: 50%; }
@@ -1756,7 +1757,7 @@ main section.pb-5 { padding-bottom: 2.4rem !important; }
    OUR SERVICES — large responsive image cards
    ================================================================ */
 
-.service-grid .service-card {
+.service-card {
     height: 100%;
     border-radius: 1.15rem;
     overflow: hidden;
@@ -1764,24 +1765,23 @@ main section.pb-5 { padding-bottom: 2.4rem !important; }
     box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
     transition: transform 0.35s ease, box-shadow 0.35s ease;
 }
-/* Slider context: keep cards equal height so slides never jump */
-.service-slider-slide .service-card {
-    height: 100%;
-}
 .service-slider-slide {
     display: flex;
 }
-.service-grid .service-card:hover {
+.service-slider-slide .service-card {
+    width: 100%;
+}
+.service-card:hover {
     transform: translateY(-8px);
     box-shadow: 0 24px 48px rgba(15, 23, 42, 0.18);
 }
-.service-grid .service-media {
+.service-media {
     position: relative;
     height: clamp(230px, 24vw, 310px);
     overflow: hidden;
     background: linear-gradient(135deg, #e6f4f1, #e3fbf6);
 }
-.service-grid .service-media img {
+.service-media img {
     display: block;
     width: 100%;
     height: 100%;
@@ -1789,10 +1789,10 @@ main section.pb-5 { padding-bottom: 2.4rem !important; }
     transform: scale(1.02);
     transition: transform 0.65s ease;
 }
-.service-grid .service-card:hover .service-media img {
+.service-card:hover .service-media img {
     transform: scale(1.1);
 }
-.service-grid .service-media-fallback {
+.service-media-fallback {
     height: 100%;
     display: flex;
     align-items: center;
@@ -1800,13 +1800,13 @@ main section.pb-5 { padding-bottom: 2.4rem !important; }
     font-size: 4.5rem;
     color: #0f766e;
 }
-.service-grid .service-media-shade {
+.service-media-shade {
     position: absolute;
     inset: 0;
     background: linear-gradient(180deg, rgba(2, 6, 23, 0) 42%, rgba(2, 6, 23, 0.74) 100%);
     pointer-events: none;
 }
-.service-grid .service-caption {
+.service-caption {
     position: absolute;
     z-index: 1;
     left: 1.1rem;
@@ -1819,45 +1819,47 @@ main section.pb-5 { padding-bottom: 2.4rem !important; }
     line-height: 1.3;
     text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
 }
-.service-grid .service-body {
+.service-body {
     padding: 1rem 1.15rem 1.2rem;
 }
-.service-grid .service-desc {
+.service-desc {
     color: #5b6b7b;
     font-size: 0.95rem;
     margin-bottom: 0.7rem;
     min-height: 2.7em;
 }
-.service-grid .service-cta {
+.service-cta {
     font-weight: 600;
     text-decoration: none;
     color: #0f766e;
     transition: color 0.2s ease, gap 0.2s ease;
 }
-.service-grid .service-cta:hover {
+.service-cta:hover {
     color: #115e59;
 }
 /* staggered entrance inside the scroll-reveal system */
+.service-slider-slide .reveal,
 .service-grid .reveal {
     transition-delay: calc(var(--sd, 0) * 45ms);
 }
-[data-bs-theme="dark"] .service-grid .service-card {
+[data-bs-theme="dark"] .service-card {
     background: #102a2e;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
-[data-bs-theme="dark"] .service-grid .service-desc {
+[data-bs-theme="dark"] .service-desc {
     color: #9fb0c5;
 }
-[data-bs-theme="dark"] .service-grid .service-media {
+[data-bs-theme="dark"] .service-media {
     background: linear-gradient(135deg, #103a40, #0b252b);
 }
 @media (max-width: 575.98px) {
-    .service-grid .service-media {
+    .service-media {
         height: 215px;
     }
-    .service-grid .service-caption {
+    .service-caption {
         font-size: 0.98rem;
     }
+    .service-slider-slide .reveal,
     .service-grid .reveal {
         transition-delay: 0s;
     }
