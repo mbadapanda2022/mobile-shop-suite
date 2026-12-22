@@ -461,6 +461,62 @@ class CompanyProfile(SoftDeleteModel):
     meta_keywords = models.CharField(max_length=200, blank=True)
     og_image = models.ImageField(upload_to='og_images/', blank=True, null=True)
 
+    # ---------- Landing page: editable copy ----------
+    # Every field is blank-by-default; the landing template falls back to its
+    # built-in English copy when a field is empty, so an existing site keeps
+    # looking identical until the admin chooses to change the text.
+    hero_eyebrow = models.CharField(
+        max_length=160, blank=True,
+        help_text="Small text above the hero headline, e.g. \"Keonjhar's Trusted Hub for Mobile Repair\".")
+    hero_stat_years_label = models.CharField(max_length=40, blank=True, default="Years Experience")
+    hero_stat_repairs_label = models.CharField(max_length=40, blank=True, default="Repairs Done")
+    hero_stat_satisfaction_label = models.CharField(max_length=40, blank=True, default="Satisfaction")
+
+    services_eyebrow = models.CharField(max_length=80, blank=True, default="What we do")
+    services_heading = models.CharField(max_length=120, blank=True, default="Our Services")
+    services_subtext = models.CharField(max_length=200, blank=True,
+                                        default="Comprehensive solutions for all your tech needs")
+
+    shop_eyebrow = models.CharField(max_length=80, blank=True, default="Available now")
+    shop_heading = models.CharField(max_length=120, blank=True, default="Shop Our Products")
+    shop_subtext = models.CharField(max_length=200, blank=True,
+                                    default="Quality products with genuine warranty — enquiry karein, hum call karenge")
+
+    why_us_eyebrow = models.CharField(max_length=80, blank=True, default="Our promise")
+    why_us_heading = models.CharField(max_length=120, blank=True, default="Why Choose Us")
+    why_us_subtext = models.CharField(max_length=200, blank=True, default="What makes us your trusted repair partner")
+    why_us_title_1 = models.CharField(max_length=80, blank=True, default="{{ years }} Years Experience")
+    why_us_text_1 = models.CharField(max_length=200, blank=True, default="Trusted by hundreds of customers.")
+    why_us_title_2 = models.CharField(max_length=80, blank=True, default="100% Guarantee")
+    why_us_text_2 = models.CharField(max_length=200, blank=True, default="Free rework if issue persists.")
+    why_us_title_3 = models.CharField(max_length=80, blank=True, default="Pickup & Delivery")
+    why_us_text_3 = models.CharField(max_length=200, blank=True, default="Convenient doorstep service.")
+    why_us_title_4 = models.CharField(max_length=80, blank=True, default="Expert Technicians")
+    why_us_text_4 = models.CharField(max_length=200, blank=True, default="Certified professionals.")
+    why_us_title_5 = models.CharField(max_length=80, blank=True, default="Quality Parts")
+    why_us_text_5 = models.CharField(max_length=200, blank=True, default="Original or high-grade spare parts.")
+    why_us_title_6 = models.CharField(max_length=80, blank=True, default="Affordable Pricing")
+    why_us_text_6 = models.CharField(max_length=200, blank=True, default="Transparent pricing with no hidden costs.")
+    why_us_title_7 = models.CharField(max_length=80, blank=True, default="Quick Turnaround")
+    why_us_text_7 = models.CharField(max_length=200, blank=True, default="Most repairs completed in 2–3 days.")
+    why_us_title_8 = models.CharField(max_length=80, blank=True, default="Convenient Location")
+    why_us_text_8 = models.CharField(max_length=200, blank=True, default="Easily accessible shop in the city.")
+
+    cta_heading = models.CharField(max_length=150, blank=True,
+                                   default="Device acting up? Let's fix it today.")
+    cta_text = models.CharField(max_length=300, blank=True,
+                                default="Bring your Mobile Phone, Tablet to our shop – free diagnosis, honest quote, guaranteed repair.")
+
+    # Hero stat overrides (blank = auto-computed from real data / defaults)
+    stat_years_experience = models.CharField(max_length=20, blank=True,
+                                             help_text="e.g. \"19+\". Leave blank to compute automatically.")
+    stat_repairs_done = models.CharField(max_length=20, blank=True,
+                                         help_text="e.g. \"9000+\". Leave blank to compute automatically.")
+    stat_satisfaction = models.CharField(max_length=20, blank=True,
+                                         help_text="e.g. \"99%\". Leave blank to compute automatically.")
+    stat_avg_rating = models.CharField(max_length=10, blank=True,
+                                       help_text="e.g. \"4.9\". Leave blank to compute from testimonials.")
+
     class Meta:
         verbose_name_plural = "Company Profile"
 
@@ -494,6 +550,67 @@ class CompanyProfile(SoftDeleteModel):
     def accepts_upi(self):
         """Single switch behind every UPI QR / pay-now surface."""
         return bool((self.upi_id or '').strip())
+
+    # ---------- Landing page copy accessors ----------
+    # The template asks for these instead of raw fields so that:
+    #   * blank model values fall back to the built-in default copy
+    #   * stat fields fall back to the auto-computed landing_stats
+    #   * the {{ years }} token in the Why-Us title renders without |safe
+
+    @staticmethod
+    def _lp(value, fallback):
+        value = (value or '').strip()
+        return value if value else fallback
+
+    def landing_hero_eyebrow(self, landing_stats):
+        auto = f"{self.city or self.state}".strip()
+        return self._lp(self.hero_eyebrow, auto) or "Trusted Local Service Hub"
+
+    def landing_services(self, landing_stats):
+        return {
+            'eyebrow': self._lp(self.services_eyebrow, "What we do"),
+            'heading': self._lp(self.services_heading, "Our Services"),
+            'subtext': self._lp(self.services_subtext,
+                                "Comprehensive solutions for all your tech needs"),
+        }
+
+    def landing_shop(self, landing_stats):
+        return {
+            'eyebrow': self._lp(self.shop_eyebrow, "Available now"),
+            'heading': self._lp(self.shop_heading, "Shop Our Products"),
+            'subtext': self._lp(self.shop_subtext,
+                                "Quality products with genuine warranty — enquiry karein, hum call karenge"),
+        }
+
+    def landing_why_us(self, landing_stats):
+        years = (landing_stats or {}).get('years_experience', '')
+        cards = []
+        for i in range(1, 9):
+            title = self._lp(getattr(self, f'why_us_title_{i}'), '')
+            title = title.replace('{{ years }}', years)
+            cards.append({
+                'title': title,
+                'text': self._lp(getattr(self, f'why_us_text_{i}'), ''),
+            })
+        return cards
+
+    def landing_cta(self, landing_stats):
+        return {
+            'heading': self._lp(self.cta_heading, "Device acting up? Let's fix it today."),
+            'text': self._lp(self.cta_text, '').replace('{{ name }}', self.name or ''),
+        }
+
+    def landing_stats_display(self, landing_stats):
+        stats = landing_stats or {}
+        return {
+            'years_experience': self._lp(self.stat_years_experience, stats.get('years_experience', '')),
+            'repairs_done': self._lp(self.stat_repairs_done, stats.get('repairs_done', '')),
+            'satisfaction': self._lp(self.stat_satisfaction, stats.get('satisfaction', '')),
+            'avg_rating': self._lp(self.stat_avg_rating, stats.get('avg_rating', '')),
+            'years_label': self._lp(self.hero_stat_years_label, 'Years Experience'),
+            'repairs_label': self._lp(self.hero_stat_repairs_label, 'Repairs Done'),
+            'satisfaction_label': self._lp(self.hero_stat_satisfaction_label, 'Satisfaction'),
+        }
 
     @property
     def upi_payee_name(self):

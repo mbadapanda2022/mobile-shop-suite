@@ -38,7 +38,7 @@ class CompanyProfileAdmin(admin.ModelAdmin):
     fieldsets = (
         # 1. BASIC INFORMATION
         ('Basic Information', {
-            'fields': ('name', 'tagline', 'address', 'phone', 'email', 'state')
+            'fields': ('name', 'address', 'phone', 'email', 'state')
         }),
         
         # 2. BRANDING & IMAGES
@@ -68,6 +68,39 @@ class CompanyProfileAdmin(admin.ModelAdmin):
         ('Landing Page Content', {
             'fields': ('about_text', 'working_hours', 'google_map_embed'),
             'description': 'Content displayed on the public landing page.'
+        }),
+
+        # 4b. LANDING PAGE COPY (all optional — blank keeps the built-in text)
+        ('Landing Page — Hero', {
+            'fields': ('hero_eyebrow', 'tagline',
+                       'stat_years_experience', 'stat_repairs_done',
+                       'stat_satisfaction', 'stat_avg_rating',
+                       'hero_stat_years_label', 'hero_stat_repairs_label',
+                       'hero_stat_satisfaction_label'),
+            'description': 'Hero heading text. Stat fields: leave blank to compute automatically from your real data.'
+        }),
+        ('Landing Page — Services & Shop', {
+            'fields': ('services_eyebrow', 'services_heading', 'services_subtext',
+                       'shop_eyebrow', 'shop_heading', 'shop_subtext'),
+            'classes': ('collapse',)
+        }),
+        ('Landing Page — Why Choose Us', {
+            'fields': ('why_us_eyebrow', 'why_us_heading', 'why_us_subtext',
+                       'why_us_title_1', 'why_us_text_1',
+                       'why_us_title_2', 'why_us_text_2',
+                       'why_us_title_3', 'why_us_text_3',
+                       'why_us_title_4', 'why_us_text_4',
+                       'why_us_title_5', 'why_us_text_5',
+                       'why_us_title_6', 'why_us_text_6',
+                       'why_us_title_7', 'why_us_text_7',
+                       'why_us_title_8', 'why_us_text_8'),
+            'description': 'Use {{ years }} in a title to insert the years-experience number automatically.',
+            'classes': ('collapse',)
+        }),
+        ('Landing Page — Call to Action', {
+            'fields': ('cta_heading', 'cta_text'),
+            'description': 'Use {{ name }} in the text to insert the company name.',
+            'classes': ('collapse',)
         }),
         
         # 5. SOCIAL MEDIA & REVIEWS

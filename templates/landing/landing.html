@@ -18,9 +18,6 @@
 {% block content %}
 
 
-
-
-
 <!-- ===== HERO SECTION ===== -->
 
 
@@ -41,8 +38,7 @@
 
                     <span class="dot-live" aria-hidden="true"></span>
 
-
-                    Keonjhar’s Trusted Hub for Mobile Repair, Gadgets & Electricals {{ company.city|default:company.state }}
+                    {{ lp_hero_eyebrow }}
 
 
                 </span>
@@ -118,20 +114,20 @@
 
 
                         <div class="trust-item">
-                            <div class="trust-circle">{{ landing_stats.years_experience }}</div>
-                            <span>Years Experience</span>
+                            <div class="trust-circle">{{ lp_stats.years_experience }}</div>
+                            <span>{{ lp_stats.years_label }}</span>
                         </div>
 
 
                         <div class="trust-item">
-                            <div class="trust-circle">{{ landing_stats.repairs_done }}</div>
-                            <span>Repairs Done</span>
+                            <div class="trust-circle">{{ lp_stats.repairs_done }}</div>
+                            <span>{{ lp_stats.repairs_label }}</span>
                         </div>
 
 
                         <div class="trust-item">
-                            <div class="trust-circle">{{ landing_stats.satisfaction }}</div>
-                            <span>Satisfaction</span>
+                            <div class="trust-circle">{{ lp_stats.satisfaction }}</div>
+                            <span>{{ lp_stats.satisfaction_label }}</span>
                         </div>
 
 
@@ -177,7 +173,7 @@
                         <div>
 
 
-                            <strong>{{ landing_stats.avg_rating }} / 5</strong>
+                            <strong>{{ lp_stats.avg_rating }} / 5</strong>
 
 
                             <small>Average customer rating</small>
@@ -480,13 +476,13 @@
         <div class="text-center mb-5 reveal">
 
 
-            <span class="section-eyebrow">What we do</span>
+            <span class="section-eyebrow">{{ lp_services.eyebrow }}</span>
 
 
-            <h2 class="section-heading">Our Services</h2>
+            <h2 class="section-heading">{{ lp_services.heading }}</h2>
 
 
-            <p class="section-lede">Comprehensive solutions for all your tech needs</p>
+            <p class="section-lede">{{ lp_services.subtext }}</p>
 
 
         </div>
@@ -525,13 +521,13 @@
         <div class="text-center mb-5 reveal">
 
 
-            <span class="section-eyebrow">Available now</span>
+            <span class="section-eyebrow">{{ lp_shop.eyebrow }}</span>
 
 
-            <h2 class="section-heading">Shop Our Products</h2>
+            <h2 class="section-heading">{{ lp_shop.heading }}</h2>
 
 
-            <p class="section-lede">Quality products with genuine warranty — enquiry karein, hum call karenge</p>
+            <p class="section-lede">{{ lp_shop.subtext }}</p>
 
 
         </div>
@@ -701,22 +697,10 @@
                 <div class="col-6 col-md-3 stat-tile">
 
 
-                    <div class="stat-number">{{ landing_stats.years_experience }}</div>
+                    <div class="stat-number">{{ lp_stats.years_experience }}</div>
 
 
-                    <p class="stat-label">Years Experience</p>
-
-
-                </div>
-
-
-                <div class="col-6 col-md-3 stat-tile stat-divider">
-
-
-                    <div class="stat-number">{{ landing_stats.repairs_done }}</div>
-
-
-                    <p class="stat-label">Repairs Done</p>
+                    <p class="stat-label">{{ lp_stats.years_label }}</p>
 
 
                 </div>
@@ -725,7 +709,19 @@
                 <div class="col-6 col-md-3 stat-tile stat-divider">
 
 
-                    <div class="stat-number">{{ landing_stats.satisfaction }}</div>
+                    <div class="stat-number">{{ lp_stats.repairs_done }}</div>
+
+
+                    <p class="stat-label">{{ lp_stats.repairs_label }}</p>
+
+
+                </div>
+
+
+                <div class="col-6 col-md-3 stat-tile stat-divider">
+
+
+                    <div class="stat-number">{{ lp_stats.satisfaction }}</div>
 
 
                     <p class="stat-label">Satisfaction Rate</p>
@@ -737,7 +733,7 @@
                 <div class="col-6 col-md-3 stat-tile stat-divider">
 
 
-                    <div class="stat-number">{{ landing_stats.avg_rating }}★</div>
+                    <div class="stat-number">{{ lp_stats.avg_rating }}★</div>
 
 
                     <p class="stat-label">Average Rating</p>
@@ -773,13 +769,13 @@
         <div class="text-center mb-5 reveal">
 
 
-            <span class="section-eyebrow">Our promise</span>
+            <span class="section-eyebrow">{{ lp_why_us.eyebrow }}</span>
 
 
-            <h2 class="section-heading">Why Choose Us</h2>
+            <h2 class="section-heading">{{ lp_why_us.heading }}</h2>
 
 
-            <p class="section-lede">What makes us your trusted repair partner</p>
+            <p class="section-lede">{{ lp_why_us.subtext }}</p>
 
 
         </div>
@@ -787,174 +783,38 @@
 
         <div class="row g-4">
 
-
+            {% comment %}Icons stay fixed per card position; title/text come from admin (with defaults).{% endcomment %}
+            {% for card in lp_why_us.cards %}
             <div class="col-6 col-lg-3 reveal">
-
 
                 <div class="feature-card h-100">
 
+                    {% if forloop.counter0 == 0 %}
+                        <div class="feature-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></div>
+                    {% elif forloop.counter0 == 1 %}
+                        <div class="feature-icon tone-success"><i class="bi bi-shield-check" aria-hidden="true"></i></div>
+                    {% elif forloop.counter0 == 2 %}
+                        <div class="feature-icon tone-info"><i class="bi bi-truck" aria-hidden="true"></i></div>
+                    {% elif forloop.counter0 == 3 %}
+                        <div class="feature-icon tone-amber"><i class="bi bi-people" aria-hidden="true"></i></div>
+                    {% elif forloop.counter0 == 4 %}
+                        <div class="feature-icon tone-danger"><i class="bi bi-award" aria-hidden="true"></i></div>
+                    {% elif forloop.counter0 == 5 %}
+                        <div class="feature-icon tone-success"><i class="bi bi-currency-rupee" aria-hidden="true"></i></div>
+                    {% elif forloop.counter0 == 6 %}
+                        <div class="feature-icon tone-info"><i class="bi bi-lightning-charge" aria-hidden="true"></i></div>
+                    {% else %}
+                        <div class="feature-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></div>
+                    {% endif %}
 
-                    <div class="feature-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></div>
+                    <h5>{{ card.title }}</h5>
 
-
-                    <h5>{{ landing_stats.years_experience }} Years Experience</h5>
-
-
-                    <p>Trusted by hundreds of customers.</p>
-
-
-                </div>
-
-
-            </div>
-
-
-            <div class="col-6 col-lg-3 reveal">
-
-
-                <div class="feature-card h-100">
-
-
-                    <div class="feature-icon tone-success"><i class="bi bi-shield-check" aria-hidden="true"></i></div>
-
-
-                    <h5>100% Guarantee</h5>
-
-
-                    <p>Free rework if issue persists.</p>
-
+                    <p>{{ card.text }}</p>
 
                 </div>
 
-
             </div>
-
-
-            <div class="col-6 col-lg-3 reveal">
-
-
-                <div class="feature-card h-100">
-
-
-                    <div class="feature-icon tone-info"><i class="bi bi-truck" aria-hidden="true"></i></div>
-
-
-                    <h5>Pickup &amp; Delivery</h5>
-
-
-                    <p>Convenient doorstep service.</p>
-
-
-                </div>
-
-
-            </div>
-
-
-            <div class="col-6 col-lg-3 reveal">
-
-
-                <div class="feature-card h-100">
-
-
-                    <div class="feature-icon tone-amber"><i class="bi bi-people" aria-hidden="true"></i></div>
-
-
-                    <h5>Expert Technicians</h5>
-
-
-                    <p>Certified professionals.</p>
-
-
-                </div>
-
-
-            </div>
-
-
-            <div class="col-6 col-lg-3 reveal">
-
-
-                <div class="feature-card h-100">
-
-
-                    <div class="feature-icon tone-danger"><i class="bi bi-award" aria-hidden="true"></i></div>
-
-
-                    <h5>Quality Parts</h5>
-
-
-                    <p>Original or high-grade spare parts.</p>
-
-
-                </div>
-
-
-            </div>
-
-
-            <div class="col-6 col-lg-3 reveal">
-
-
-                <div class="feature-card h-100">
-
-
-                    <div class="feature-icon tone-success"><i class="bi bi-currency-rupee" aria-hidden="true"></i></div>
-
-
-                    <h5>Affordable Pricing</h5>
-
-
-                    <p>Transparent pricing with no hidden costs.</p>
-
-
-                </div>
-
-
-            </div>
-
-
-            <div class="col-6 col-lg-3 reveal">
-
-
-                <div class="feature-card h-100">
-
-
-                    <div class="feature-icon tone-info"><i class="bi bi-lightning-charge" aria-hidden="true"></i></div>
-
-
-                    <h5>Quick Turnaround</h5>
-
-
-                    <p>Most repairs completed in 2–3 days.</p>
-
-
-                </div>
-
-
-            </div>
-
-
-            <div class="col-6 col-lg-3 reveal">
-
-
-                <div class="feature-card h-100">
-
-
-                    <div class="feature-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></div>
-
-
-                    <h5>Convenient Location</h5>
-
-
-                    <p>Easily accessible shop in the city.</p>
-
-
-                </div>
-
-
-            </div>
-
+            {% endfor %}
 
         </div>
 
@@ -1388,10 +1248,10 @@
                 <div class="col-lg-8">
 
 
-                    <h2 class="mb-2">Device acting up? Let's fix it today.</h2>
+                    <h2 class="mb-2">{{ lp_cta.heading }}</h2>
 
 
-                    <p class="mb-0">Bring your laptop, printer or computer to {{ company.name }} – free diagnosis, honest quote, guaranteed repair.</p>
+                    <p class="mb-0">{{ lp_cta.text }}</p>
 
 
                 </div>

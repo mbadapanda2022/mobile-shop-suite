@@ -38,7 +38,9 @@
     --lp-surface-soft: #f4f7f5;
     --lp-border: #dde7e3;
 
-    --lp-gradient-hero: linear-gradient(125deg, #072a30 0%, #0d4a4e 58%, #0f766e 100%);
+    --lp-gradient-hero: radial-gradient(1200px 600px at 85% -10%, rgba(45, 212, 191, 0.22), transparent 60%),
+                       radial-gradient(900px 500px at -10% 110%, rgba(20, 184, 166, 0.16), transparent 55%),
+                       linear-gradient(125deg, #06242a 0%, #0b3d42 45%, #0f766e 100%);
     --lp-gradient-brand: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
     --lp-gradient-soft: linear-gradient(180deg, #f7faf8 0%, #eaf3ef 100%);
 
@@ -547,6 +549,117 @@ main .text-muted {
 @keyframes float-y {
     0%, 100% { transform: translateY(0); }
     50%      { transform: translateY(-9px); }
+}
+
+/* ---- Hero entrance animations (staggered, run once on load) ---- */
+@keyframes hero-rise {
+    from { opacity: 0; transform: translateY(26px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes hero-slide-in {
+    from { opacity: 0; transform: translateX(34px) scale(0.97); }
+    to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes glow-drift {
+    0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.9; }
+    50%      { transform: translate(-14px, 10px) scale(1.06); opacity: 1; }
+}
+.hero-modern .hero-eyebrow {
+    animation: hero-rise 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) 0.05s both;
+}
+.hero-modern .hero-title {
+    animation: hero-rise 0.75s cubic-bezier(0.22, 0.61, 0.36, 1) 0.16s both;
+}
+.hero-modern .hero-sub {
+    animation: hero-rise 0.75s cubic-bezier(0.22, 0.61, 0.36, 1) 0.28s both;
+}
+.hero-modern .btn-hero-primary,
+.hero-modern .btn-hero-ghost {
+    animation: hero-rise 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.hero-modern .btn-hero-primary { animation-delay: 0.4s; }
+.hero-modern .btn-hero-ghost:nth-of-type(1) { animation-delay: 0.48s; }
+.hero-modern .btn-hero-ghost:nth-of-type(2) { animation-delay: 0.56s; }
+.hero-modern .hero-trust {
+    animation: hero-rise 0.75s cubic-bezier(0.22, 0.61, 0.36, 1) 0.68s both;
+}
+.hero-modern .hero-visual {
+    animation: hero-slide-in 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s both;
+}
+.hero-visual .hero-img-glow {
+    animation: glow-drift 9s ease-in-out infinite;
+}
+/* Gradient sweep on the primary CTA */
+.btn-hero-primary {
+    position: relative;
+    overflow: hidden;
+}
+.btn-hero-primary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(105deg, transparent, rgba(15, 118, 110, 0.14), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.6s ease;
+}
+.btn-hero-primary:hover::after {
+    left: 140%;
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-modern .hero-eyebrow,
+    .hero-modern .hero-title,
+    .hero-modern .hero-sub,
+    .hero-modern .btn-hero-primary,
+    .hero-modern .btn-hero-ghost,
+    .hero-modern .hero-trust,
+    .hero-modern .hero-visual,
+    .hero-visual .hero-img-glow {
+        animation: none;
+    }
+}
+
+/* Hero trust chips: responsive mini-stat grid */
+.hero-trust .trust-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 30rem;
+}
+.hero-trust .trust-item {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--lp-radius-md);
+    padding: 0.8rem 0.6rem;
+    text-align: center;
+    backdrop-filter: blur(6px);
+    transition: transform var(--lp-transition), background var(--lp-transition);
+}
+.hero-trust .trust-item:hover {
+    transform: translateY(-3px);
+    background: rgba(255, 255, 255, 0.15);
+}
+.hero-trust .trust-circle {
+    font-weight: 800;
+    font-size: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
+    line-height: 1.15;
+    color: #5eead4;
+    letter-spacing: -0.02em;
+}
+.hero-trust .trust-item span {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.82);
+    line-height: 1.3;
+}
+[data-bs-theme="dark"] .hero-trust .trust-item {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
 }
 
 /* ================================================================

@@ -32,7 +32,11 @@ logger = logging.getLogger(__name__)
 
 def landing(request):
     """Public landing page with company info, services, testimonials, FAQs."""
+    from django.core.cache import cache
+    from accounting.context_processors import _landing_stats
+
     company = CompanyProfile.get_instance()
+    landing_stats = _landing_stats(company)
     faqs = FAQ.objects.filter(is_active=True).order_by('order', 'created_at')
     testimonials = Testimonial.objects.filter(is_active=True).order_by('order', '-created_at')
     services = Service.objects.filter(is_active=True).order_by('order', 'created_at')
@@ -85,6 +89,14 @@ def landing(request):
         'track_err': request.GET.get('err', ''),
         'track_job': request.GET.get('job', ''),
         'track_mobile': request.GET.get('mobile', ''),
+        # Editable landing copy: blank admin fields fall back to the
+        # built-in defaults, so an untouched site renders exactly as before.
+        'lp_hero_eyebrow': company.landing_hero_eyebrow(landing_stats),
+        'lp_services': company.landing_services(landing_stats),
+        'lp_shop': company.landing_shop(landing_stats),
+        'lp_why_us': company.landing_why_us(landing_stats),
+        'lp_cta': company.landing_cta(landing_stats),
+        'lp_stats': company.landing_stats_display(landing_stats),
     }
     return render(request, 'landing/landing.html', context)
 

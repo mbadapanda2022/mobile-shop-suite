@@ -973,6 +973,22 @@ class CompanyProfileForm(forms.ModelForm):
             'whatsapp_number', 'google_review_link',
             'upi_id', 'upi_holder_name',
             'meta_title', 'meta_description', 'meta_keywords', 'og_image',
+            # ── Landing page copy (editable) ──
+            'hero_eyebrow',
+            'hero_stat_years_label', 'hero_stat_repairs_label', 'hero_stat_satisfaction_label',
+            'services_eyebrow', 'services_heading', 'services_subtext',
+            'shop_eyebrow', 'shop_heading', 'shop_subtext',
+            'why_us_eyebrow', 'why_us_heading', 'why_us_subtext',
+            'why_us_title_1', 'why_us_text_1',
+            'why_us_title_2', 'why_us_text_2',
+            'why_us_title_3', 'why_us_text_3',
+            'why_us_title_4', 'why_us_text_4',
+            'why_us_title_5', 'why_us_text_5',
+            'why_us_title_6', 'why_us_text_6',
+            'why_us_title_7', 'why_us_text_7',
+            'why_us_title_8', 'why_us_text_8',
+            'cta_heading', 'cta_text',
+            'stat_years_experience', 'stat_repairs_done', 'stat_satisfaction', 'stat_avg_rating',
         ]
         widgets = {
             'name': BS_TEXT(),
